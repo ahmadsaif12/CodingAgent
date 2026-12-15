@@ -214,12 +214,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  /// ChatGPT empty state: time-based greeting + composer in the middle.
+  /// ChatGPT empty state: time-based greeting in the upper third and the
+  /// composer below it (lower on screen, not floating in the exact center).
   /// (No suggestion chips.)
   Widget _emptyState(ChatState chat) {
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).size.height * 0.40, 16, 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
           child: Column(
