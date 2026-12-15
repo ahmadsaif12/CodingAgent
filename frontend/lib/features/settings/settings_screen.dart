@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/config/app_config.dart';
+import '../../providers/chat_provider.dart';
+import '../../providers/theme_provider.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+    final chat = ref.watch(chatProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text('Appearance', style: Theme.of(context).textTheme.titleMedium),
+          RadioListTile<ThemeMode>(
+            value: ThemeMode.system,
+            groupValue: themeMode,
+            title: const Text('System'),
+            onChanged: (v) => ref.read(themeModeProvider.notifier).set(v!),
+          ),
+          RadioListTile<ThemeMode>(
+            value: ThemeMode.light,
+            groupValue: themeMode,
+            title: const Text('Light'),
+            onChanged: (v) => ref.read(themeModeProvider.notifier).set(v!),
+          ),
+          RadioListTile<ThemeMode>(
+            value: ThemeMode.dark,
+            groupValue: themeMode,
+            title: const Text('Dark'),
+            onChanged: (v) => ref.read(themeModeProvider.notifier).set(v!),
+          ),
+          const Divider(height: 32),
+          Text('AI model', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (chat.models.isEmpty)
+            const Text('No model list loaded yet — the backend default model will be used.')
+          else
+            DropdownButtonFormField<String?>(
+              value: chat.selectedModel,
+              decoration: const InputDecoration(labelText: 'Default model'),
+              items: [
+                const DropdownMenuItem<String?>(value: null, child: Text('Backend default')),
+                ...chat.models.map((m) => DropdownMenuItem<String?>(value: m.modelId, child: Text(m.label))),
+              ],
+              onChanged: (v) => ref.read(chatProvider.notifier).setModel(v),
+            ),
+          const Divider(height: 32),
+          Text('Server', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.dns_outlined),
+            title: const Text('API base URL'),
+            subtitle: Text(AppConfig.apiBaseUrl),
+          ),
+          const Text(
+            'Set it at build time with --dart-define=API_BASE_URL=... '
+            '(Android emulator: http://10.0.2.2:8000, physical device: your LAN IP).',
+          ),
+        ],
+      ),
+    );
+  }
+}

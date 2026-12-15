@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      # Credentials live in root .env (POSTGRES_*), not hardcoded here.
+      POSTGRES_DB: ${POSTGRES_DB:-coding_agent}
+      POSTGRES_USER: ${POSTGRES_USER:-coding_agent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coding_agent_dev_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # No host port published: backend reaches db over the compose network.
+    # (Avoids clashing with any Postgres already running on your machine.)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coding_agent -d coding_agent"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    # Internal only (see db note above).
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-coding_agent}:${POSTGRES_PASSWORD:-coding_agent_dev_password}@db:5432/${POSTGRES_DB:-coding_agent}
+      REDIS_URL: redis://redis:6379/0
+      # Container-internal port is fixed at 8000 (overrides PORT=8080 from .env
+      # for the gunicorn bind in backend/Dockerfile).
+      PORT: "8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - backend_media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Empty default: same-origin relative API URLs via the frontend nginx
+        # proxy (works on mobile/LAN). Set API_BASE_URL only for a fixed host.
+        API_BASE_URL: ${API_BASE_URL:-}
+    ports:
+      # Override with FRONTEND_PORT=5000 (or any free port) if 5001 is taken on your host.
+      - "${FRONTEND_PORT:-5001}:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  backend_media:
