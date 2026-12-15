@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// ChatGPT-style palette.
 /// Dark (default): chat bg #212121, sidebar #171717, composer/user-bubble #2f2f2f.

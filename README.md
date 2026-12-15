@@ -183,5 +183,6 @@ used; APKs now live only on GitHub Releases.
   code safely needs an isolated container sandbox (CPU/memory/time limits, no network) — not yet
   implemented, and arbitrary code is never executed in the Django process.
 - Local `.env` ships placeholder provider keys for slots 3–5; replace them (or remove) before use.
-- `dart:html` is used for web downloads (JS build works; a future migration to `package:web`
-  is recommended as `dart:html` is deprecated).
+- Web downloads use `package:web` + `dart:js_interop` (migrated from deprecated `dart:html`);
+  the UI imports `package:material_ui/material_ui.dart` (the `package:flutter/material.dart`
+  replacement) and CI pins Flutter 3.50.1 so analyzer rules don't drift under `stable`.

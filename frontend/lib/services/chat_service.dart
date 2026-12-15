@@ -116,7 +116,7 @@ class ChatService {
       '/api/images/$imageId/ask/',
       data: {
         'question': question,
-        if (conversationId != null) 'conversation_id': conversationId,
+        'conversation_id': ?conversationId,
       },
     );
     return ImageChatResult.fromJson(resp.data!);
@@ -145,11 +145,11 @@ class ChatService {
     void Function(int? conversationId)? onMeta,
   }) async {
     final body = <String, dynamic>{
-      if (conversationId != null) 'conversation_id': conversationId,
+      'conversation_id': ?conversationId,
       if (message != null && message.isNotEmpty) 'message': message,
       if (model != null && model.isNotEmpty) 'model': model,
       if (regenerate) 'regenerate': true,
-      if (editFromMessageId != null) 'edit_from_message_id': editFromMessageId,
+      'edit_from_message_id': ?editFromMessageId,
       if (imageIds != null && imageIds.isNotEmpty) 'image_ids': imageIds,
     };
     final response = await _dio.post<ResponseBody>(

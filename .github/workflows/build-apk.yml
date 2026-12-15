@@ -34,6 +34,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Pinned to the version this code is verified against: unpinned
+          # "stable" drift previously broke CI when new analyzer lints
+          # (material_ui deprecations) appeared. Bump deliberately.
+          flutter-version: '3.50.1'
           cache: true
 
       - name: Install dependencies

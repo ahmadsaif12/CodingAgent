@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
@@ -72,7 +72,7 @@ class MessageBubble extends StatelessWidget {
             height: 210,
             width: 280,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
+            errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
           ),
         ),
       );

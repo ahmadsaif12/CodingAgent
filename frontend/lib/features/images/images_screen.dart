@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/media_url.dart';
@@ -166,7 +166,7 @@ class _ImagesScreenState extends ConsumerState<ImagesScreen> {
                                     child: Image.network(
                                       resolveMediaUrl(img.imageUrl),
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined)),
+                                      errorBuilder: (_, _, _) => const Center(child: Icon(Icons.broken_image_outlined)),
                                     ),
                                   ),
                                   ListTile(

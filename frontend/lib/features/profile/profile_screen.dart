@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/auth_provider.dart';
@@ -72,7 +72,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           username: _username.text.trim(),
                           email: _email.text.trim(),
                         );
-                    if (ok && mounted) {
+                    if (ok && context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated')));
                     }
                   },
@@ -103,7 +103,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       return;
                     }
                     final ok = await ref.read(authProvider.notifier).changePassword(_currentPw.text, _newPw.text);
-                    if (ok && mounted) {
+                    if (ok && context.mounted) {
                       _currentPw.clear();
                       _newPw.clear();
                       ScaffoldMessenger.of(context)

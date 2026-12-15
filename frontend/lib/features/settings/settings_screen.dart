@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -20,23 +20,27 @@ class SettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Text('Appearance', style: Theme.of(context).textTheme.titleMedium),
-          RadioListTile<ThemeMode>(
-            value: ThemeMode.system,
+          RadioGroup<ThemeMode>(
             groupValue: themeMode,
-            title: const Text('System'),
-            onChanged: (v) => ref.read(themeModeProvider.notifier).set(v!),
-          ),
-          RadioListTile<ThemeMode>(
-            value: ThemeMode.light,
-            groupValue: themeMode,
-            title: const Text('Light'),
-            onChanged: (v) => ref.read(themeModeProvider.notifier).set(v!),
-          ),
-          RadioListTile<ThemeMode>(
-            value: ThemeMode.dark,
-            groupValue: themeMode,
-            title: const Text('Dark'),
-            onChanged: (v) => ref.read(themeModeProvider.notifier).set(v!),
+            onChanged: (v) {
+              if (v != null) ref.read(themeModeProvider.notifier).set(v);
+            },
+            child: const Column(
+              children: [
+                RadioListTile<ThemeMode>(
+                  value: ThemeMode.system,
+                  title: Text('System'),
+                ),
+                RadioListTile<ThemeMode>(
+                  value: ThemeMode.light,
+                  title: Text('Light'),
+                ),
+                RadioListTile<ThemeMode>(
+                  value: ThemeMode.dark,
+                  title: Text('Dark'),
+                ),
+              ],
+            ),
           ),
           const Divider(height: 32),
           Text('AI model', style: Theme.of(context).textTheme.titleMedium),
@@ -45,7 +49,7 @@ class SettingsScreen extends ConsumerWidget {
             const Text('No model list loaded yet — the backend default model will be used.')
           else
             DropdownButtonFormField<String?>(
-              value: chat.selectedModel,
+              initialValue: chat.selectedModel,
               decoration: const InputDecoration(labelText: 'Default model'),
               items: [
                 const DropdownMenuItem<String?>(value: null, child: Text('Backend default')),
