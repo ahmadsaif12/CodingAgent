@@ -13,3 +13,15 @@ frontend/.packages
 .idea/
 media/
 backend/media/
+# Build outputs & large binaries (the one tracked release APK is excepted below)
+*.apk
+!ai-coding-agent-release-anywifi.apk
+**/build/
+.gradle/
+*.iml
+**/local.properties
+frontend/.flutter-plugins-dependencies
+# Env files (examples stay tracked)
+.env.*
+!.env.example
+!backend/.env.example
