@@ -1,0 +1,134 @@
+name: Build & Release APK
+
+# Push to master (frontend changes) -> builds a release APK and publishes it
+# as the rolling prerelease "latest-build". The installed app checks that
+# release on startup and offers the update. Push a vX.Y.Z tag for a stable
+# GitHub Release. Manual runs: Actions tab -> "Run workflow".
+on:
+  push:
+    branches: [master]
+    tags: ['v*.*.*']
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: flutter pub get
+
+      - name: Analyze and test
+        working-directory: frontend
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Determine version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION_NAME="${GITHUB_REF_NAME#v}"
+          else
+            VERSION_NAME="$(grep '^version:' frontend/pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)"
+          fi
+          # run_number is monotonic per workflow; +1000 keeps CI builds above
+          # any locally built versionCode (existing installs are +1).
+          BUILD_NUMBER=$((1000 + GITHUB_RUN_NUMBER))
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION_NAME+$BUILD_NUMBER"
+
+      - name: Set up release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set. Building with the debug key — this APK will NOT install as an update over an existing install (signature mismatch). See README 'CI/CD' section."
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing/upload-keystore.jks"
+          cat > frontend/android/key.properties <<EOF
+          storeFile=$RUNNER_TEMP/signing/upload-keystore.jks
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyAlias=${ANDROID_KEY_ALIAS:-androiddebugkey}
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+          echo "Release signing configured (alias: ${ANDROID_KEY_ALIAS:-androiddebugkey})."
+
+      - name: Build release APK
+        env:
+          # Optional repo variable (Settings -> Variables). Empty -> localhost default.
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          cd frontend
+          flutter build apk --release \
+            --build-name="${{ steps.version.outputs.version_name }}" \
+            --build-number="${{ steps.version.outputs.build_number }}" \
+            --dart-define=API_BASE_URL="${API_BASE_URL:-http://localhost:8000}" \
+            --dart-define=GITHUB_REPO="${{ github.repository }}"
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "../coding-agent-${{ steps.version.outputs.version_name }}+${{ steps.version.outputs.build_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coding-agent-apk
+          path: coding-agent-*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish rolling prerelease (latest-build)
+        if: startsWith(github.ref, 'refs/heads/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="$(ls coding-agent-*.apk)"
+          gh release delete latest-build --yes --cleanup-tag || true
+          NOTES="$(printf 'Auto-built by CI from %s.\n\nVERSION_NAME=%s\nBUILD_NUMBER=%s\n' \
+            "$GITHUB_SHA" "${{ steps.version.outputs.version_name }}" "${{ steps.version.outputs.build_number }}")"
+          gh release create latest-build "$APK" \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "Latest build ${{ steps.version.outputs.build_number }}" \
+            --notes "$NOTES"
+
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="$(ls coding-agent-*.apk)"
+          NOTES="$(printf 'Release %s, auto-built by CI.\n\nVERSION_NAME=%s\nBUILD_NUMBER=%s\n' \
+            "$GITHUB_REF_NAME" "${{ steps.version.outputs.version_name }}" "${{ steps.version.outputs.build_number }}")"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes "$NOTES"
+          else
+            gh release create "$GITHUB_REF_NAME" "$APK" \
+              --title "$GITHUB_REF_NAME" --notes "$NOTES"
+          fi

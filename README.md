@@ -137,6 +137,46 @@ stream persisted both turns → ZIP contained `calc.py` + `README_AI_RESPONSE.md
 - Streaming uses sync workers (gunicorn); scale with more workers or move SSE to ASGI/Daphne
   under load. Keep `AI_THROTTLE` and JWT settings tuned per deployment.
 
+## CI/CD — auto APK builds & in-app updates
+
+Pushing a frontend change to `master` triggers `.github/workflows/build-apk.yml`: it runs
+`flutter analyze` + `flutter test`, builds a release APK (`--build-number=1000+run_number`, so
+every CI build is newer than the last), and publishes it as the rolling prerelease
+**`latest-build`**. The installed Android app silently checks that release on startup
+(`lib/core/update/`), compares build numbers, and — if newer — offers a dialog that downloads
+the APK (with progress) and opens the Android installer. Settings → *Check for updates* does
+the same check manually. No manual APK release needed anymore. A `vX.Y.Z` tag push publishes
+a stable GitHub Release instead; **Actions → Run workflow** builds on demand. Backend-only
+pushes are skipped via path filters (`frontend/**`).
+
+**One-time setup (required for updates to install over an existing install):**
+
+1. The release APK must always be signed with the *same* key, or Android refuses the update
+   ("signature mismatch"). CI signs from GitHub Secrets. Add them at
+   **Settings → Secrets and variables → Actions** (same values as the local
+   `frontend/android/key.properties`):
+   - `ANDROID_KEYSTORE_BASE64` — base64 of the keystore file
+     (`base64 -w0 ~/.android/debug.keystore`)
+   - `ANDROID_KEY_ALIAS` (`androiddebugkey` for the debug keystore)
+   - `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD` (`android` for the debug keystore)
+
+   Without these secrets CI still builds, but with the runner's fresh debug key — such APKs
+   will **not** install over an existing install. **Never lose/commit the keystore**: if it is
+   lost, users must uninstall once and install fresh, after which a new CI key must be kept safe.
+   Keep a backup outside the repo (and never commit `key.properties`/`*.jks`).
+2. Optional repo **variable** `API_BASE_URL` (Settings → Variables → Actions) sets the backend
+   URL baked into CI APKs (e.g. your LAN IP `http://192.168.1.50:8000`, or the public HTTPS URL
+   in production). Empty means the app default `http://localhost:8000`. Note the URL is compiled
+   in at build time, so a changed LAN IP needs a variable change + re-run.
+3. The update check calls the GitHub API unauthenticated, so the repo must be **public** for
+   installed apps to see `latest-build` (private repo → checks silently find nothing).
+
+First install after enabling this still comes from a CI build: install any
+`latest-build` (or tagged) APK once — from then on, pushes update it in place (one tap on
+*Install* in the system dialog; Android requires the user to also allow "install unknown apps"
+for this app the first time). The tracked APK formerly committed at the repo root is no longer
+used; APKs now live only on GitHub Releases.
+
 ## Remaining issues (honest)
 
 - **Code execution is disabled by design**: `POST /api/code/execute/` returns 503. Running user

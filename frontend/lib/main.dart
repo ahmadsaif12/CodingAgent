@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/update/update_prompt.dart';
 import 'features/auth/auth_screen.dart';
 import 'features/chat/chat_screen.dart';
 import 'providers/auth_provider.dart';
@@ -11,6 +12,8 @@ void main() {
   runApp(const ProviderScope(child: CodingAgentApp()));
 }
 
+final navigatorKey = GlobalKey<NavigatorState>();
+
 class CodingAgentApp extends ConsumerWidget {
   const CodingAgentApp({super.key});
 
@@ -18,7 +21,13 @@ class CodingAgentApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
     final auth = ref.watch(authProvider);
+    // Silent one-time check for a CI-published update after startup.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = navigatorKey.currentContext;
+      if (ctx != null) autoCheckForUpdateOnce(ctx);
+    });
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'AI Coding Agent',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),

@@ -13,9 +13,12 @@ frontend/.packages
 .idea/
 media/
 backend/media/
-# Build outputs & large binaries (the one tracked release APK is excepted below)
+# Build outputs & large binaries (APKs are published by CI as GitHub Releases)
 *.apk
-!ai-coding-agent-release-anywifi.apk
+# Signing material — NEVER commit. CI builds from GitHub Secrets instead.
+**/key.properties
+*.jks
+*.keystore
 **/build/
 .gradle/
 *.iml

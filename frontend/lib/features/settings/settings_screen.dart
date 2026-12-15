@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/config/app_config.dart';
+import '../../core/update/update_prompt.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/theme_provider.dart';
 
@@ -62,6 +64,20 @@ class SettingsScreen extends ConsumerWidget {
           const Text(
             'Set it at build time with --dart-define=API_BASE_URL=... '
             '(Android emulator: http://10.0.2.2:8000, physical device: your LAN IP).',
+          ),
+          const Divider(height: 32),
+          Text('App updates', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          FutureBuilder<PackageInfo>(
+            future: PackageInfo.fromPlatform(),
+            builder: (context, snapshot) => ListTile(
+              leading: const Icon(Icons.system_update_outlined),
+              title: const Text('Check for updates'),
+              subtitle: Text(snapshot.hasData
+                  ? 'Current version ${snapshot.data!.version}+${snapshot.data!.buildNumber}'
+                  : 'Current version'),
+              onTap: () => checkForUpdatesNow(context),
+            ),
           ),
         ],
       ),
