@@ -1,0 +1,11 @@
+.git
+frontend
+*.apk
+.env
+.env.bak
+backend/venv
+backend/db.sqlite3
+backend/.env
+backend/staticfiles
+backend/media
+**/__pycache__
