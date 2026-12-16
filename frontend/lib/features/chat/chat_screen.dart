@@ -4,11 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/chat_message.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import 'widgets/chat_input.dart';
 import 'widgets/code_block.dart';
 import 'widgets/conversation_sidebar.dart';
 import 'widgets/message_bubble.dart';
+
+String greetingText(DateTime now, String? displayName) {
+  final salutation =
+      now.hour < 12 ? 'Good morning' : now.hour < 18 ? 'Good afternoon' : 'Good evening';
+  final parts = displayName?.trim().split(RegExp(r'\s+')) ?? const <String>[];
+  final name = parts.isEmpty ? '' : parts.first;
+  return name.isEmpty ? salutation : '$salutation, $name';
+}
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
@@ -176,13 +185,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  String _greeting() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
-  }
-
   Widget _disclaimer() {
     return SafeArea(
       top: false,
@@ -217,7 +219,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  Widget _emptyState(ChatState chat) {
+  Widget _emptyState(ChatState chat, String? userName) {
     final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -235,7 +237,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        _greeting(),
+                        greetingText(DateTime.now(), userName),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 28,
@@ -295,6 +297,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final chat = ref.watch(chatProvider);
+    final userName = ref.watch(authProvider.select((s) => s.user?.displayName));
     ref.listen<ChatState>(chatProvider, (prev, next) {
       if (next.error != null && next.error != prev?.error) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(next.error!)));
@@ -329,7 +332,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           child: chat.loadingMessages
               ? const Center(child: CircularProgressIndicator())
               : isEmpty
-                  ? _emptyState(chat)
+                  ? _emptyState(chat, userName)
                   : _messageList(chat),
         ),
         if (!isEmpty) _chatInput(chat),
