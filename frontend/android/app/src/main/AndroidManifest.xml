@@ -5,11 +5,11 @@
     <!-- Self-update: opens the Android installer for APKs downloaded from CI releases. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- usesCleartextTraffic: dev-only, allows http:// API URLs (localhost/LAN). Remove for production HTTPS builds. -->
+    <!-- Production HTTPS build: cleartext traffic band chha taki http:// (localhost/LAN) URL
+         chalna na pauos ra mobile data / kunai pani desh bata HTTPS ma surakshit chalaos. -->
     <application
         android:label="AI Coding Agent"
         android:name="${applicationName}"
-        android:usesCleartextTraffic="true"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

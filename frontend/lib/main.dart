@@ -41,6 +41,7 @@ class _CodingAgentAppState extends ConsumerState<CodingAgentApp> with WidgetsBin
   }
 
   void _maybeCheckForUpdate() {
+    if (ref.read(authProvider).status == AuthStatus.unknown) return;
     final ctx = navigatorKey.currentContext;
     if (ctx != null) maybePromptForUpdate(ctx);
   }
