@@ -38,7 +38,7 @@ ZIP export, image-based Q&A (RAG), and signed in-app APK updates published by CI
   environment variables only — never in the database or the API responses.
 - **Code output** — one fenced block per file with a `# file: path` header; syntax
   highlighting, copy, single-file download, and full-project ZIP download.
-- **Images (RAG)** — attach a picture in chat or via My Images; the backend vision-describes
+- **Images (RAG)** — attach a picture in chat; the backend vision-describes
   and OCRs it, stores it per user, and answers grounded in your relevant uploads.
 - **In-app updates** — every push to `master` is built by CI and published as a rolling
   release; the installed app detects it on startup/resume and updates itself in place.
@@ -223,7 +223,7 @@ Required for installable CI APKs (see [In-App Updates](#in-app-updates--cicd)): 
 | Conversations | `GET\|POST /api/conversations/` · `GET\|PATCH\|DELETE /api/conversations/{id}/` (GET includes messages) · `GET\|POST /api/conversations/{id}/messages/` · `?search=` filter, paginated, owner-scoped |
 | AI | `GET /api/ai/models/` (metadata only, no keys) · `POST /api/ai/chat/` (`{conversation_id?, message, model?, strong?, regenerate?, edit_from_message_id?}`) · `POST /api/ai/chat/stream/` and `POST /api/conversations/{id}/stream/` (SSE: `meta → delta* → done \| error`) |
 | Code | `POST /api/code/extract/` · `POST /api/code/download/` (`{content, index?}` — index → single file, omitted → project ZIP) · `POST /api/code/execute/` → 503 while disabled |
-| Images (RAG) | `POST /api/images/` (multipart `file` JPG/PNG/WebP/GIF ≤ 10 MB, optional `question`/`conversation_id`) · `GET /api/images/` · `GET\|DELETE /api/images/{id}/` · `POST /api/images/{id}/ask/` (`{question, conversation_id?}` — embedding cosine when `OPENAI_EMBEDDING_MODEL` is set, lexical TF-cosine otherwise). Normal chat also accepts `image_ids`. In the app: attach via 📎 in the composer, or browse under **My Images**. |
+| Images (RAG) | `POST /api/images/` (multipart `file` JPG/PNG/WebP/GIF ≤ 10 MB, optional `question`/`conversation_id`) · `GET /api/images/` · `GET\|DELETE /api/images/{id}/` · `POST /api/images/{id}/ask/` (`{question, conversation_id?}` — embedding cosine when `OPENAI_EMBEDDING_MODEL` is set, lexical TF-cosine otherwise). Normal chat also accepts `image_ids`. In the app: attach via the + button in the composer. |
 ## Cache (Redis)
 
 Django's default cache is Redis whenever `REDIS_URL` is set, otherwise an in-process

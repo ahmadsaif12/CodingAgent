@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/auth_provider.dart';
 import '../../../providers/chat_provider.dart';
-import '../../images/images_screen.dart';
 import '../../profile/profile_screen.dart';
 import '../../settings/settings_screen.dart';
 
@@ -171,16 +170,7 @@ class ConversationSidebar extends ConsumerWidget {
           ),
           const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-            child: _ghostRow(
-              context,
-              Icons.image_outlined,
-              'My Images',
-              () => _push(context, const ImagesScreen()),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             child: _ghostRow(
               context,
               Icons.settings_outlined,

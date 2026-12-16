@@ -68,8 +68,8 @@ class _ChatInputState extends State<ChatInput> {
           children: [
             ListTile(
               leading: const Icon(Icons.image_outlined),
-              title: const Text('Attach image…'),
-              subtitle: const Text('Ask the AI about a picture (RAG)'),
+              title: const Text('Attach image'),
+              subtitle: const Text('Upload a photo and ask about it'),
               onTap: () {
                 Navigator.pop(ctx);
                 _pickImage();
@@ -77,8 +77,8 @@ class _ChatInputState extends State<ChatInput> {
             ),
             ListTile(
               leading: const Icon(Icons.attach_file),
-              title: const Text('Attach source file…'),
-              subtitle: const Text('Insert code/text into your message'),
+              title: const Text('Attach file'),
+              subtitle: const Text('Add a code or text file to your message'),
               onTap: () {
                 Navigator.pop(ctx);
                 _attachSource();

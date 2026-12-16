@@ -225,7 +225,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16, constraints.maxHeight * 0.14, 16, 24),
+              padding: EdgeInsets.fromLTRB(16, constraints.maxHeight * 0.30, 16, 24),
               child: Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
