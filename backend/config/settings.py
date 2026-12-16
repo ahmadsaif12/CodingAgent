@@ -1,7 +1,7 @@
 """Django settings -- all secrets/config come from environment (.env)."""
 import os
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from dotenv import load_dotenv
 
@@ -50,6 +50,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -83,6 +84,9 @@ AUTH_PASSWORD_VALIDATORS = [
 _db_url = os.getenv("DATABASE_URL", "").strip()
 if _db_url.startswith(("postgres://", "postgresql://")) and "USER" not in _db_url.split("@")[0]:
     _p = urlparse(_db_url)
+    # Cloud Postgres (Neon/Supabase/Render) requires SSL: honour ?sslmode=require
+    # in the URL (previously dropped) by passing it as a connection OPTION.
+    _sslmode = parse_qs(_p.query).get("sslmode", [None])[0]
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": _p.path.lstrip("/") or "coding_agent",
@@ -90,6 +94,7 @@ if _db_url.startswith(("postgres://", "postgresql://")) and "USER" not in _db_ur
         "PASSWORD": _p.password or "",
         "HOST": _p.hostname or "localhost",
         "PORT": _p.port or 5432,
+        **({"OPTIONS": {"sslmode": _sslmode}} if _sslmode else {}),
     }}
 else:
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
@@ -107,6 +112,12 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Serve collected static (admin CSS/JS) via WhiteNoise when DEBUG=False (cloud).
+STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+            "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"}}
+# Behind Render/other HTTPS proxies: trust X-Forwarded-Proto + explicit origins.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- CORS ---

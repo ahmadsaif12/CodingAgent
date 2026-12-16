@@ -1,0 +1,69 @@
+# Render Blueprint — AI Coding Agent backend (free plan, Docker).
+# Deploy: render.com -> New -> Blueprint -> select this repo.
+# sync:false values are prompted in the dashboard at first deploy (never commit secrets here).
+# Database: create a free Neon Postgres (console.neon.tech, no card) and paste its
+# connection string (?sslmode=require included) as DATABASE_URL.
+services:
+  - type: web
+    name: coding-agent-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      # Free instances have 512 MB RAM: a single worker avoids OOM (SSE still works).
+      - key: WEB_CONCURRENCY
+        value: "1"
+      # Paste the Neon pooled connection string, e.g.
+      # postgresql://user:pass@ep-xxx.aws.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # AI providers 1-5 (same values as local .env).
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        value: "https://openrouter.ai/api/v1"
+      - key: OPENAI_MODEL
+        value: "openai/gpt-4o-mini"
+      - key: OPENAI_API_KEY_2
+        sync: false
+      - key: OPENAI_BASE_URL_2
+        value: "https://openrouter.ai/api/v1"
+      - key: OPENAI_MODEL_2
+        value: "nvidia/nemotron-3.5-super-vl:free"
+      - key: OPENAI_STRONG_MODEL_2
+        value: "nvidia/nemotron-3.5-super-vl:free"
+      - key: OPENAI_API_KEY_3
+        sync: false
+      - key: OPENAI_BASE_URL_3
+        value: "https://openrouter.ai/api/v1"
+      - key: OPENAI_MODEL_3
+        value: "meta/muse-ember-1.1:free"
+      - key: OPENAI_STRONG_MODEL_3
+        value: "meta/muse-ember-1.1:free"
+      - key: OPENAI_API_KEY_4
+        sync: false
+      - key: OPENAI_BASE_URL_4
+        value: "https://openrouter.ai/api/v1"
+      - key: OPENAI_MODEL_4
+        value: "nvidia/nemotron-3-ultra-550b-a55b:free"
+      - key: OPENAI_STRONG_MODEL_4
+        value: "nvidia/nemotron-3-ultra-550b-a55b:free"
+      - key: OPENAI_API_KEY_5
+        sync: false
+      - key: OPENAI_BASE_URL_5
+        value: "https://openrouter.ai/api/v1"
+      - key: OPENAI_MODEL_5
+        value: "z-ai/glm-5.3:free"
+      - key: OPENAI_STRONG_MODEL_5
+        value: "z-ai/glm-5.3:free"
