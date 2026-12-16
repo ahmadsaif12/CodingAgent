@@ -86,7 +86,8 @@ if _db_url.startswith(("postgres://", "postgresql://")) and "USER" not in _db_ur
     _p = urlparse(_db_url)
     # Cloud Postgres (Neon/Supabase/Render) requires SSL: honour ?sslmode=require
     # in the URL (previously dropped) by passing it as a connection OPTION.
-    _sslmode = parse_qs(_p.query).get("sslmode", [None])[0]
+    _q = parse_qs(_p.query)
+    _opts = {k: _q[k][0] for k in ("sslmode", "channel_binding") if k in _q}
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": _p.path.lstrip("/") or "coding_agent",
@@ -94,7 +95,7 @@ if _db_url.startswith(("postgres://", "postgresql://")) and "USER" not in _db_ur
         "PASSWORD": _p.password or "",
         "HOST": _p.hostname or "localhost",
         "PORT": _p.port or 5432,
-        **({"OPTIONS": {"sslmode": _sslmode}} if _sslmode else {}),
+        **({"OPTIONS": _opts} if _opts else {}),
     }}
 else:
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
