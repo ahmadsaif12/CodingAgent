@@ -49,12 +49,25 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     if (!_formKey.currentState!.validate()) return;
     final notifier = ref.read(authProvider.notifier);
     if (_isRegister) {
-      await notifier.register(
+      final ok = await notifier.register(
         fullName: _fullName.text.trim(),
         username: _username.text.trim(),
         email: _email.text.trim(),
         password: _password.text,
       );
+      if (ok && mounted) {
+        // Back to the login form (not straight into chat), with the new
+        // account's email pre-filled so signing in is one step away.
+        setState(() {
+          _isRegister = false;
+          _identifier.text = _email.text.trim();
+          _password.clear();
+          _confirm.clear();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Account created. Please log in.')),
+        );
+      }
     } else {
       await notifier.login(_identifier.text.trim(), _password.text);
     }

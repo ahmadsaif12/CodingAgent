@@ -129,6 +129,9 @@ class ConversationSidebar extends ConsumerWidget {
                                   fontWeight: active ? FontWeight.w600 : FontWeight.normal,
                                 )),
                             trailing: PopupMenuButton<String>(
+                              // Opaque menu + dim barrier so nothing behind
+                              // the popup (drawer/chat/composer) shows through.
+                              color: scheme.surfaceContainerHighest,
                               icon: Icon(Icons.more_horiz, size: 20, color: scheme.onSurfaceVariant),
                               onSelected: (value) {
                                 if (value == 'rename') {
@@ -154,28 +157,32 @@ class ConversationSidebar extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
             child: _ghostRow(context, Icons.image_outlined, 'My Images', () {
+              final nav = Navigator.of(context);
               onConversationSelected?.call();
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ImagesScreen()));
+              nav.push(MaterialPageRoute(builder: (_) => const ImagesScreen()));
             }),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
             child: _ghostRow(context, Icons.account_balance_outlined, 'Ledgers', () {
+              final nav = Navigator.of(context);
               onConversationSelected?.call();
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LedgerScreen()));
+              nav.push(MaterialPageRoute(builder: (_) => const LedgerScreen()));
             }),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
             child: _ghostRow(context, Icons.settings_outlined, 'Settings', () {
+              final nav = Navigator.of(context);
               onConversationSelected?.call();
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+              nav.push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
             }),
           ),
           InkWell(
             onTap: () {
+              final nav = Navigator.of(context);
               onConversationSelected?.call();
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+              nav.push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
             },
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 12, 16),

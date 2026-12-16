@@ -74,13 +74,25 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> login(String identifier, String password) =>
       _run(() => _auth.login(identifier.trim(), password));
 
-  Future<void> register({
+  /// Creates the account but stays unauthenticated: the UI then switches to
+  /// the login form. Returns true only when registration succeeded.
+  Future<bool> register({
     required String fullName,
     required String username,
     required String email,
     required String password,
-  }) =>
-      _run(() => _auth.register(fullName: fullName, username: username, email: email, password: password));
+  }) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _auth.register(fullName: fullName, username: username, email: email, password: password);
+      await _tokens.clear();
+      state = const AuthState(status: AuthStatus.unauthenticated);
+      return true;
+    } catch (e) {
+      state = state.copyWith(status: AuthStatus.unauthenticated, busy: false, error: extractErrorMessage(e));
+      return false;
+    }
+  }
 
   Future<void> logout() async {
     state = state.copyWith(busy: true);

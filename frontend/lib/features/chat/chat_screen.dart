@@ -122,6 +122,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final scheme = Theme.of(context).colorScheme;
     return PopupMenuButton<String?>(
       tooltip: 'Switch model',
+      // Explicit opaque colour + dim barrier: the menu must never render
+      // translucent and let the chat/composer behind it show through.
+      color: scheme.surfaceContainerHighest,
       initialValue: chat.selectedModel,
       onSelected: (v) => ref.read(chatProvider.notifier).setModel(v),
       itemBuilder: (_) => [
@@ -214,39 +217,55 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  /// ChatGPT empty state: time-based greeting in the upper third and the
-  /// composer below it (lower on screen, not floating in the exact center).
+  /// ChatGPT empty state: time-based greeting near the top and the composer
+  /// right below it. Built with a LayoutBuilder min-height scroll view (not
+  /// Align + a 40%-of-screen padding hack) and explicit text colours/sizes,
+  /// so the greeting and composer stay on-screen on every phone size.
   /// (No suggestion chips.)
   Widget _emptyState(ChatState chat) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).size.height * 0.40, 16, 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                _greeting(),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w600),
+    final scheme = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, constraints.maxHeight * 0.14, 16, 24),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 800),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _greeting(),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 28,
+                          height: 1.15,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'What can I help with?',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16, height: 1.2, color: scheme.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 24),
+                      _chatInput(chat),
+                      _disclaimer(),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                'What can I help with?',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 24),
-              _chatInput(chat),
-              _disclaimer(),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -325,7 +344,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     if (!isWide) {
       return Scaffold(
-        drawer: const ConversationSidebar(),
+        // Close the drawer whenever a row is tapped (chat opened, New chat,
+        // or a pushed screen) so the chat panel is never left peeking
+        // behind a stuck-open drawer.
+        drawer: ConversationSidebar(
+          onConversationSelected: () {
+            final nav = Navigator.of(context);
+            if (nav.canPop()) nav.pop();
+          },
+        ),
         body: body,
       );
     }
