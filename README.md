@@ -33,6 +33,8 @@ ZIP export, image-based Q&A (RAG), and signed in-app APK updates published by CI
   rotation + blacklist, profile, change-password, password reset.
 - **Streaming chat** — SSE responses (`meta → delta → done`), conversation history with a
   bounded context window, regenerate and edit-and-resend.
+- **Voice input** — mic button in the composer converts speech to text in the device
+  language (Android `RECORD_AUDIO` permission asked on first use).
 - **Multi-provider AI** — up to 5 OpenAI-compatible providers (OpenRouter by default) with
   automatic fallback on 401/402/404/429/5xx, timeouts and connection errors. Keys live in
   environment variables only — never in the database or the API responses.
@@ -48,7 +50,7 @@ ZIP export, image-based Q&A (RAG), and signed in-app APK updates published by CI
 
 | Layer | Technology |
 |---|---|
-| Frontend | Flutter 3.50.1, Riverpod, Dio, `flutter_secure_storage`, `flutter_markdown_plus` |
+| Frontend | Flutter 3.50.1, Riverpod, Dio, `flutter_secure_storage`, `flutter_markdown_plus`, `speech_to_text` |
 | Backend | Python 3.12, Django 6.1, Django REST Framework, Simple JWT, Gunicorn |
 | AI | OpenAI-compatible APIs (OpenRouter default), provider fallback chain |
 | Data | PostgreSQL 16 (SQLite fallback locally), Redis 7 (in-process cache fallback) |
@@ -293,8 +295,9 @@ repo root.
 ```bash
 make backend-test      # Django — 16 tests: auth flows, conversation isolation,
                        # provider fallback, chat persistence/context, code extraction/ZIP
-make frontend-test     # Flutter — 16 tests: auth register→login flow, chat empty state
-                       # and drawer/disclaimer layout, markdown colors, updater parsing
+make frontend-test     # Flutter — 17 tests: auth register→login flow, chat empty state
+                       # and drawer/disclaimer layout, markdown colors, updater parsing,
+                       # composer mic control
 make frontend-analyze  # flutter analyze (expected: no issues)
 ```
 

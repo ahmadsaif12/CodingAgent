@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 class ChatInput extends StatefulWidget {
   final bool streaming;
@@ -32,7 +33,11 @@ class ChatInput extends StatefulWidget {
 
 class _ChatInputState extends State<ChatInput> {
   final _focus = FocusNode();
+  final _speech = SpeechToText();
   bool _hasText = false;
+  bool _listening = false;
+  bool _speechReady = false;
+  String _baseText = '';
 
   @override
   void initState() {
@@ -43,6 +48,70 @@ class _ChatInputState extends State<ChatInput> {
   void _onTextChanged() {
     final has = widget.controller.text.trim().isNotEmpty;
     if (has != _hasText) setState(() => _hasText = has);
+  }
+
+  Future<void> _handleSend() async {
+    if (_listening) {
+      await _speech.stop();
+      if (mounted) setState(() => _listening = false);
+    }
+    widget.onSend();
+  }
+
+  Future<void> _toggleListening() async {
+    if (widget.streaming) return;
+    if (_listening) {
+      await _speech.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+    try {
+      if (!_speechReady) {
+        _speechReady = await _speech.initialize(
+          onError: (_) {
+            if (mounted) setState(() => _listening = false);
+          },
+          onStatus: (status) {
+            if (mounted && (status == 'done' || status == 'notListening')) {
+              setState(() => _listening = false);
+            }
+          },
+        );
+        if (!_speechReady) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Voice input is not available on this device.')),
+            );
+          }
+          return;
+        }
+      }
+      _baseText = widget.controller.text;
+      final systemLocale = await _speech.systemLocale();
+      await _speech.listen(
+        listenOptions: SpeechListenOptions(
+          localeId: systemLocale?.localeId,
+          cancelOnError: true,
+        ),
+        onResult: (result) {
+          final words = result.recognizedWords;
+          final text = _baseText.isEmpty ? words : '$_baseText $words';
+          widget.controller.value = TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
+          );
+          if (result.finalResult && mounted) setState(() => _listening = false);
+        },
+      );
+      if (mounted) setState(() => _listening = true);
+    } on Exception {
+      if (mounted) {
+        setState(() => _listening = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Microphone permission is required for voice input.')),
+        );
+      }
+    }
   }
 
   Future<void> _pickImage() async {
@@ -115,7 +184,7 @@ class _ChatInputState extends State<ChatInput> {
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.enter) {
       if (!HardwareKeyboard.instance.isShiftPressed) {
-        widget.onSend();
+        _handleSend();
         return KeyEventResult.handled;
       }
     }
@@ -126,6 +195,7 @@ class _ChatInputState extends State<ChatInput> {
   void dispose() {
     widget.controller.removeListener(_onTextChanged);
     _focus.dispose();
+    if (_listening) _speech.stop();
     super.dispose();
   }
 
@@ -182,17 +252,23 @@ class _ChatInputState extends State<ChatInput> {
                         controller: widget.controller,
                         minLines: 1,
                         maxLines: 6,
-                        decoration: const InputDecoration(
-                          hintText: 'Ask anything',
+                        decoration: InputDecoration(
+                          hintText: _listening ? 'Listening… speak now' : 'Ask anything',
                           border: InputBorder.none,
                           filled: false,
-                          contentPadding: EdgeInsets.symmetric(vertical: 10),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
                         ),
-                        onSubmitted: (_) => widget.onSend(),
+                        onSubmitted: (_) => _handleSend(),
                       ),
                     ),
                   ),
                   const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: _listening ? 'Tap to stop listening' : 'Voice input',
+                    icon: Icon(_listening ? Icons.mic_off_outlined : Icons.mic_outlined, size: 24),
+                    color: _listening ? scheme.error : scheme.onSurfaceVariant,
+                    onPressed: widget.streaming ? null : _toggleListening,
+                  ),
                   if (widget.streaming)
                     Material(
                       shape: const CircleBorder(),
@@ -211,7 +287,7 @@ class _ChatInputState extends State<ChatInput> {
                         tooltip: 'Send',
                         icon: Icon(Icons.arrow_upward_rounded, size: 20,
                             color: canSend ? scheme.surface : scheme.onSurfaceVariant.withValues(alpha: 0.6)),
-                        onPressed: canSend ? widget.onSend : null,
+                        onPressed: canSend ? _handleSend : null,
                       ),
                     ),
                   const SizedBox(width: 2),
