@@ -40,8 +40,6 @@ ZIP export, image-based Q&A (RAG), and signed in-app APK updates published by CI
   highlighting, copy, single-file download, and full-project ZIP download.
 - **Images (RAG)** — attach a picture in chat or via My Images; the backend vision-describes
   and OCRs it, stores it per user, and answers grounded in your relevant uploads.
-- **Ledgers** — dynamic filter screen over ledger/voucher rows; every dropdown is built from
-  the loaded data, with free-text search and debit/credit totals.
 - **In-app updates** — every push to `master` is built by CI and published as a rolling
   release; the installed app detects it on startup/resume and updates itself in place.
 - **Dark/light themes**, ChatGPT-style UI (sidebar, composer, greeting empty state).
@@ -109,22 +107,20 @@ CodingAgent/
 │   │   │   ├── config/          # API base URL, GitHub repo/tag for updates
 │   │   │   ├── theme/           # Dark/light Material themes
 │   │   │   ├── update/          # In-app updater: check, download, install APK
-│   │   │   ├── ledger/          # Ledger filtering + bundled sample data
 │   │   │   └── utils/           # Downloads, media URL helpers
 │   │   ├── features/
 │   │   │   ├── auth/            # Login / register screens
 │   │   │   ├── chat/            # Chat screen, sidebar, composer, message bubbles
 │   │   │   ├── images/          # My Images (browse, ask, delete)
-│   │   │   ├── ledger/          # Ledger viewer with dynamic filters
 │   │   │   ├── profile/         # Profile expose/edit, password change
 │   │   │   └── settings/        # Theme, manual "Check for updates"
-│   │   ├── models/              # User, Conversation, ChatMessage, AiModel, UploadedImage, LedgerEntry
+│   │   ├── models/              # User, Conversation, ChatMessage, AiModel, UploadedImage
 │   │   ├── providers/           # Riverpod state: auth, chat, theme
 │   │   └── services/            # ApiClient (JWT + refresh), AuthService, ChatService, TokenStorage
 │   ├── android/                 # Android host (installer channel + FileProvider for updates)
 │   ├── ios/  linux/  macos/  windows/   # Flutter platform runners
 │   ├── web/                     # Web host assets
-│   ├── test/                    # Widget/unit tests (auth, chat UI, updater, ledger)
+│   ├── test/                    # Widget/unit tests (auth, chat UI, updater)
 │   ├── pubspec.yaml
 │   ├── nginx.conf               # Web image: reverse-proxies /api and /media
 │   └── Dockerfile               # Flutter web → nginx image
@@ -228,8 +224,6 @@ Required for installable CI APKs (see [In-App Updates](#in-app-updates--cicd)): 
 | AI | `GET /api/ai/models/` (metadata only, no keys) · `POST /api/ai/chat/` (`{conversation_id?, message, model?, strong?, regenerate?, edit_from_message_id?}`) · `POST /api/ai/chat/stream/` and `POST /api/conversations/{id}/stream/` (SSE: `meta → delta* → done \| error`) |
 | Code | `POST /api/code/extract/` · `POST /api/code/download/` (`{content, index?}` — index → single file, omitted → project ZIP) · `POST /api/code/execute/` → 503 while disabled |
 | Images (RAG) | `POST /api/images/` (multipart `file` JPG/PNG/WebP/GIF ≤ 10 MB, optional `question`/`conversation_id`) · `GET /api/images/` · `GET\|DELETE /api/images/{id}/` · `POST /api/images/{id}/ask/` (`{question, conversation_id?}` — embedding cosine when `OPENAI_EMBEDDING_MODEL` is set, lexical TF-cosine otherwise). Normal chat also accepts `image_ids`. In the app: attach via 📎 in the composer, or browse under **My Images**. |
-| Ledgers | No backend endpoint yet — the app filters the bundled sample envelope (`frontend/lib/core/ledger/sample_ledger_data.dart`). For a live API, feed `LedgerEntry.listFromResponseJson(decoded)` into `LedgerScreen`; all dropdowns rebuild from the returned rows. |
-
 ## Cache (Redis)
 
 Django's default cache is Redis whenever `REDIS_URL` is set, otherwise an in-process
@@ -299,9 +293,8 @@ repo root.
 ```bash
 make backend-test      # Django — 16 tests: auth flows, conversation isolation,
                        # provider fallback, chat persistence/context, code extraction/ZIP
-make frontend-test     # Flutter — 22 tests: auth register→login flow, chat empty state
-                       # and drawer/disclaimer layout, markdown colors, updater parsing,
-                       # ledger filtering, sample-data screen
+make frontend-test     # Flutter — 16 tests: auth register→login flow, chat empty state
+                       # and drawer/disclaimer layout, markdown colors, updater parsing
 make frontend-analyze  # flutter analyze (expected: no issues)
 ```
 
@@ -348,7 +341,6 @@ stream persisted both turns → ZIP contained `calc.py` + `README_AI_RESPONSE.md
 - **Code execution is disabled by design**: `POST /api/code/execute/` returns 503. Running
   user code safely needs an isolated container sandbox (CPU/memory limits, no network) —
   not yet implemented, and arbitrary code is never executed in the Django process.
-- **Ledgers run on bundled sample data** until a ledger endpoint exists (see API Overview).
 - Local `.env` ships placeholder provider keys for slots 3–5; replace them (or remove)
   before use.
 - Web downloads use `package:web` + `dart:js_interop`; the UI imports
