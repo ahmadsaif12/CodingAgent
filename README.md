@@ -35,6 +35,8 @@ ZIP export, image-based Q&A (RAG), and signed in-app APK updates published by CI
   bounded context window, regenerate and edit-and-resend.
 - **Voice input** — mic button in the composer converts speech to text in the device
   language (Android `RECORD_AUDIO` permission asked on first use).
+- **Suggestion chips** — coding starter prompts (Write code, Debug code, Explain, Convert
+  code, Write tests, Build an app) on the empty chat screen; tapping one fills the composer.
 - **Multi-provider AI** — up to 5 OpenAI-compatible providers (OpenRouter by default) with
   automatic fallback on 401/402/404/429/5xx, timeouts and connection errors. Keys live in
   environment variables only — never in the database or the API responses.
@@ -295,9 +297,9 @@ repo root.
 ```bash
 make backend-test      # Django — 16 tests: auth flows, conversation isolation,
                        # provider fallback, chat persistence/context, code extraction/ZIP
-make frontend-test     # Flutter — 17 tests: auth register→login flow, chat empty state
+make frontend-test     # Flutter — 20 tests: auth register→login flow, chat empty state
                        # and drawer/disclaimer layout, markdown colors, updater parsing,
-                       # composer mic control
+                       # composer mic control, suggestion chips
 make frontend-analyze  # flutter analyze (expected: no issues)
 ```
 

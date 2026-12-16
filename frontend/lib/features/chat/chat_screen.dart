@@ -219,6 +219,43 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
+  Widget _suggestions() {
+    final scheme = Theme.of(context).colorScheme;
+    const suggestions = [
+      (Icons.code_outlined, 'Write code', 'Write a Python function to '),
+      (Icons.bug_report_outlined, 'Debug code', 'Help me debug this code:\n'),
+      (Icons.school_outlined, 'Explain', 'Explain this in simple words: '),
+      (Icons.swap_horiz_outlined, 'Convert code', 'Convert this code to JavaScript:\n'),
+      (Icons.fact_check_outlined, 'Write tests', 'Write unit tests for this code:\n'),
+      (Icons.apps_outlined, 'Build an app', 'Create a small app that '),
+    ];
+    return SizedBox(
+      height: 40,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final (icon, label, prompt) in suggestions) ...[
+              ActionChip(
+                avatar: Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+                label: Text(label),
+                labelStyle: Theme.of(context).textTheme.labelMedium,
+                backgroundColor: scheme.surfaceContainerHighest,
+                onPressed: () {
+                  _controller.value = TextEditingValue(
+                    text: prompt,
+                    selection: TextSelection.collapsed(offset: prompt.length),
+                  );
+                },
+              ),
+              const SizedBox(width: 8),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _emptyState(ChatState chat, String? userName) {
     final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
@@ -252,7 +289,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 16, height: 1.2, color: scheme.onSurfaceVariant),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
+                      _suggestions(),
+                      const SizedBox(height: 16),
                       _chatInput(chat),
                       _disclaimer(),
                     ],

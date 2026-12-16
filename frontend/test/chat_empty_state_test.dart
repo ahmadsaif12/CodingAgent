@@ -211,4 +211,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('suggestion chip fills the composer', (tester) async {
+    await _pumpChat(tester, Brightness.dark, const Size(360, 640));
+
+    expect(find.text('Write code'), findsOneWidget);
+    expect(find.text('Debug code'), findsOneWidget);
+
+    await tester.tap(find.text('Write code'));
+    await tester.pump();
+
+    final field = tester.widget<TextField>(find.byType(TextField).first);
+    expect(field.controller?.text, 'Write a Python function to ');
+    expect(tester.takeException(), isNull);
+  });
 }
