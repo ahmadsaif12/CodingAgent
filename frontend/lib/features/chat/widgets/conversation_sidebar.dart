@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/chat_provider.dart';
 import '../../images/images_screen.dart';
+import '../../ledger/ledger_screen.dart';
 import '../../profile/profile_screen.dart';
 import '../../settings/settings_screen.dart';
 
@@ -155,6 +156,13 @@ class ConversationSidebar extends ConsumerWidget {
             child: _ghostRow(context, Icons.image_outlined, 'My Images', () {
               onConversationSelected?.call();
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ImagesScreen()));
+            }),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+            child: _ghostRow(context, Icons.account_balance_outlined, 'Ledgers', () {
+              onConversationSelected?.call();
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LedgerScreen()));
             }),
           ),
           Padding(

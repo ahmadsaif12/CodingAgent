@@ -112,6 +112,15 @@ and answers from their descriptions/OCR). Normal chat also accepts `image_ids` t
 In the app: 📎 → *Attach image…*, type your question, send; or open **My Images** in the sidebar
 to browse/ask/delete your uploaded pictures.
 
+Ledgers: sidebar → **Ledgers** opens a dynamic filter over ledger/voucher rows
+(`Voucher Number`, `Nepali Miti`, `Catagory`, `Ledger`, `Debit/Credit Amount`, …). Every
+dropdown (Ledger, Category, Type, Account Group, Source) is built from the distinct values
+in the loaded data, so any ledger the API returns is filterable with no code change, plus a
+free-text search and debit/credit totals for the filtered rows. It currently runs on the
+bundled sample response (`frontend/lib/core/ledger/sample_ledger_data.dart`, the
+`MESSAGE`/`STATUS_CODE`/`data` envelope) because this repo has no ledger endpoint yet — for a
+live API, pass `LedgerEntry.listFromResponseJson(decoded)` to `LedgerScreen` instead.
+
 ## Tests
 
 ```bash
