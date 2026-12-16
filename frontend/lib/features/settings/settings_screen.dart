@@ -66,8 +66,8 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: Text(AppConfig.apiBaseUrl),
           ),
           const Text(
-            'Set it at build time with --dart-define=API_BASE_URL=... '
-            '(Android emulator: http://10.0.2.2:8000, physical device: your LAN IP).',
+            'This URL is baked into the app at build time (API_BASE_URL). '
+            'Settings → Check for updates installs a newer build with the latest URL.',
           ),
           const Divider(height: 32),
           Text('App updates', style: Theme.of(context).textTheme.titleMedium),

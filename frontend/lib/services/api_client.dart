@@ -23,7 +23,7 @@ String extractErrorMessage(Object? error, [String fallback = 'Something went wro
     }
     if (error.type == DioExceptionType.connectionTimeout ||
         error.type == DioExceptionType.connectionError) {
-      return 'Cannot reach the server. Check the backend URL and that Django is running.';
+      return 'Cannot connect to the server. Check your internet connection and try again.';
     }
     if (error.response?.statusCode == 401) return 'Session expired. Please log in again.';
     return fallback;
@@ -40,7 +40,9 @@ class ApiClient {
   ApiClient(this.tokens, String baseUrl)
       : dio = Dio(BaseOptions(
           baseUrl: baseUrl.replaceAll(RegExp(r'/$'), ''),
-          connectTimeout: const Duration(seconds: 15),
+          // 90s (not 15s): the free Render backend sleeps when idle and needs
+          // ~30-60s to wake on the first request after being idle.
+          connectTimeout: const Duration(seconds: 90),
           receiveTimeout: const Duration(minutes: 10),
           headers: {'Accept': 'application/json'},
         )) {

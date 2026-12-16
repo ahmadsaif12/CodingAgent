@@ -88,14 +88,20 @@ jobs:
 
       - name: Build release APK
         env:
-          # Optional repo variable (Settings -> Variables). Empty -> localhost default.
+          # Optional repo variable (Settings -> Variables). Empty -> coded production default in app_config.dart.
           API_BASE_URL: ${{ vars.API_BASE_URL }}
         run: |
           cd frontend
+          # Only pass API_BASE_URL when the repo variable is set; otherwise the
+          # app uses its coded production default (never silently localhost).
+          EXTRA_DEFINE=()
+          if [ -n "$API_BASE_URL" ]; then
+            EXTRA_DEFINE+=(--dart-define=API_BASE_URL="$API_BASE_URL")
+          fi
           flutter build apk --release \
             --build-name="${{ steps.version.outputs.version_name }}" \
             --build-number="${{ steps.version.outputs.build_number }}" \
-            --dart-define=API_BASE_URL="${API_BASE_URL:-http://localhost:8000}" \
+            "${EXTRA_DEFINE[@]}" \
             --dart-define=GITHUB_REPO="${{ github.repository }}"
           cp build/app/outputs/flutter-apk/app-release.apk \
             "../coding-agent-${{ steps.version.outputs.version_name }}+${{ steps.version.outputs.build_number }}.apk"
