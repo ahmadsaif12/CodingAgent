@@ -14,18 +14,41 @@ void main() {
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
-class CodingAgentApp extends ConsumerWidget {
+class CodingAgentApp extends ConsumerStatefulWidget {
   const CodingAgentApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CodingAgentApp> createState() => _CodingAgentAppState();
+}
+
+class _CodingAgentAppState extends ConsumerState<CodingAgentApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeCheckForUpdate());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _maybeCheckForUpdate();
+  }
+
+  void _maybeCheckForUpdate() {
+    final ctx = navigatorKey.currentContext;
+    if (ctx != null) maybePromptForUpdate(ctx);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final auth = ref.watch(authProvider);
-    // Silent one-time check for a CI-published update after startup.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = navigatorKey.currentContext;
-      if (ctx != null) autoCheckForUpdateOnce(ctx);
-    });
     return MaterialApp(
       navigatorKey: navigatorKey,
       title: 'AI Coding Agent',

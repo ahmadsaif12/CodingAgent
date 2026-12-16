@@ -1,32 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../config/app_config.dart';
 import 'app_updater.dart';
 
-bool _autoChecked = false;
-
-/// Silent one-time update check after the first frame (app startup).
-/// All errors are swallowed — being offline must never break startup.
-Future<void> autoCheckForUpdateOnce(BuildContext context) async {
-  if (_autoChecked) return;
-  _autoChecked = true;
+Future<void> maybePromptForUpdate(BuildContext context) async {
   try {
     final update = await AppUpdater.checkForUpdate();
     if (update != null && context.mounted) {
       await showUpdateDialog(context, update);
     }
-  } catch (_) {
-    // Silent: no network, GitHub rate limit, etc.
+  } on Exception {
+    return;
   }
 }
 
-/// Manual check (Settings): tells the user the result either way.
 Future<void> checkForUpdatesNow(BuildContext context) async {
   if (!context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   UpdateInfo? update;
   try {
-    update = await AppUpdater.checkForUpdate();
+    update = await AppUpdater.checkForUpdate(force: true);
   } catch (_) {
     messenger.showSnackBar(
       const SnackBar(content: Text('Could not check for updates. Check your connection.')),
@@ -82,10 +76,24 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       final result = await AppUpdater.installDownloadedApk(path);
       if (!mounted) return;
       if (result == 'installer_opened') {
+        await AppUpdater.clearSnooze();
+        if (!mounted) return;
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Tap "Install" in the system dialog to finish updating.')),
         );
+      } else if (result == 'signature_mismatch') {
+        setState(() {
+          _downloading = false;
+          final url = widget.update.releaseUrl.isNotEmpty
+              ? widget.update.releaseUrl
+              : 'https://github.com/${AppConfig.githubRepo}/releases/tag/${AppConfig.updateTag}';
+          _error =
+              'This update is signed with a different key, so Android cannot install it over '
+              'the current app. One-time fix: uninstall this app, then install build '
+              '${widget.update.buildNumber} fresh from $url. After that, updates will '
+              'install automatically.';
+        });
       } else if (result == 'permission_required') {
         setState(() {
           _downloading = false;
@@ -139,7 +147,12 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _downloading ? null : () => Navigator.of(context).pop(),
+          onPressed: _downloading
+              ? null
+              : () async {
+                  await AppUpdater.snoozeUpdate(update.buildNumber);
+                  if (context.mounted) Navigator.of(context).pop();
+                },
           child: const Text('Later'),
         ),
         FilledButton(

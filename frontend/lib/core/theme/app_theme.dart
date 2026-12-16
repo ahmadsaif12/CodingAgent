@@ -1,15 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-/// ChatGPT-style palette.
-/// Dark (default): chat bg #212121, sidebar #171717, composer/user-bubble #2f2f2f.
-/// Light: white bg, #f9f9f9 sidebar, #f4f4f4 composer/user-bubble.
 ThemeData buildTheme(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
   final scheme = ColorScheme(
     brightness: brightness,
     primary: isDark ? Colors.white : Colors.black,
     onPrimary: isDark ? Colors.black : Colors.white,
-    secondary: const Color(0xFF10A37F), // ChatGPT green accent (sparingly)
+    secondary: const Color(0xFF10A37F),
     onSecondary: Colors.white,
     surface: isDark ? const Color(0xFF212121) : Colors.white,
     onSurface: isDark ? const Color(0xFFECECEC) : const Color(0xFF0D0D0D),

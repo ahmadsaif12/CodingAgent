@@ -97,7 +97,12 @@ def complete_turn(user, conversation_id=None, content=None, model=None, strong=F
     messages = _inject_image_context(user, messages, image_ids, cache_seed)
     client = client or get_client()
     key = _cache_key(messages, model, strong)
-    cached = cache.get(key) if getattr(settings, "AI_CACHE_ENABLED", True) else None
+    cached = None
+    if getattr(settings, "AI_CACHE_ENABLED", True):
+        try:
+            cached = cache.get(key)
+        except Exception:
+            logger.warning("ai cache read failed", exc_info=True)
     if cached:
         logger.info("ai cache hit conversation=%s", conversation.pk)
         result_text, provider, model_used, usage = cached["text"], cached["provider"], cached["model"], cached["usage"]
@@ -106,8 +111,11 @@ def complete_turn(user, conversation_id=None, content=None, model=None, strong=F
         result_text, provider, model_used = result.text, result.provider, result.model
         usage = _usage_with_estimate(result_text, result.usage, messages)
         if getattr(settings, "AI_CACHE_ENABLED", True):
-            cache.set(key, {"text": result_text, "provider": provider, "model": model_used, "usage": usage},
-                      timeout=getattr(settings, "AI_CACHE_TTL", 300))
+            try:
+                cache.set(key, {"text": result_text, "provider": provider, "model": model_used, "usage": usage},
+                          timeout=getattr(settings, "AI_CACHE_TTL", 300))
+            except Exception:
+                logger.warning("ai cache write failed", exc_info=True)
     assistant = Message.objects.create(
         conversation=conversation, role=Message.Role.ASSISTANT, content=result_text,
         model=model_used, token_usage={**usage, "provider": provider},

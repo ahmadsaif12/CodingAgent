@@ -41,10 +41,7 @@ class RegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        return Response(
-            {"user": UserSerializer(user).data, **tokens_for(user)},
-            status=status.HTTP_201_CREATED,
-        )
+        return Response({"user": UserSerializer(user).data}, status=status.HTTP_201_CREATED)
 
 class LoginView(APIView):
     permission_classes = [AllowAny]

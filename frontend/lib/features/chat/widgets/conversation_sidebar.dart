@@ -8,11 +8,28 @@ import '../../ledger/ledger_screen.dart';
 import '../../profile/profile_screen.dart';
 import '../../settings/settings_screen.dart';
 
-/// ChatGPT-style sidebar: ghost "New chat" / "Search chats" rows,
-/// plain chat list, utility rows + profile pinned at the bottom.
 class ConversationSidebar extends ConsumerWidget {
-  final VoidCallback? onConversationSelected;
-  const ConversationSidebar({super.key, this.onConversationSelected});
+  const ConversationSidebar({super.key});
+
+  void _closeDrawer(BuildContext context) {
+    final scaffold = Scaffold.of(context);
+    if (scaffold.hasDrawer && scaffold.isDrawerOpen) scaffold.closeDrawer();
+  }
+
+  void _select(BuildContext context, VoidCallback action) {
+    action();
+    _closeDrawer(context);
+  }
+
+  Future<void> _push(BuildContext context, Widget screen) async {
+    final scaffold = Scaffold.of(context);
+    if (scaffold.hasDrawer && scaffold.isDrawerOpen) {
+      scaffold.closeDrawer();
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    if (!context.mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
 
   Future<void> _renameDialog(BuildContext context, WidgetRef ref, int id, String current) async {
     final controller = TextEditingController(text: current);
@@ -81,10 +98,12 @@ class ConversationSidebar extends ConsumerWidget {
           const SizedBox(height: 10),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: _ghostRow(context, Icons.edit_outlined, 'New chat', () {
-              ref.read(chatProvider.notifier).newChat();
-              onConversationSelected?.call();
-            }),
+            child: _ghostRow(
+              context,
+              Icons.edit_outlined,
+              'New chat',
+              () => _select(context, () => ref.read(chatProvider.notifier).newChat()),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
@@ -129,8 +148,6 @@ class ConversationSidebar extends ConsumerWidget {
                                   fontWeight: active ? FontWeight.w600 : FontWeight.normal,
                                 )),
                             trailing: PopupMenuButton<String>(
-                              // Opaque menu + dim barrier so nothing behind
-                              // the popup (drawer/chat/composer) shows through.
                               color: scheme.surfaceContainerHighest,
                               icon: Icon(Icons.more_horiz, size: 20, color: scheme.onSurfaceVariant),
                               onSelected: (value) {
@@ -145,10 +162,10 @@ class ConversationSidebar extends ConsumerWidget {
                                 PopupMenuItem(value: 'delete', child: Text('Delete')),
                               ],
                             ),
-                            onTap: () {
-                              ref.read(chatProvider.notifier).openConversation(conv.id);
-                              onConversationSelected?.call();
-                            },
+                            onTap: () => _select(
+                              context,
+                              () => ref.read(chatProvider.notifier).openConversation(conv.id),
+                            ),
                           );
                         },
                       ),
@@ -156,34 +173,33 @@ class ConversationSidebar extends ConsumerWidget {
           const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-            child: _ghostRow(context, Icons.image_outlined, 'My Images', () {
-              final nav = Navigator.of(context);
-              onConversationSelected?.call();
-              nav.push(MaterialPageRoute(builder: (_) => const ImagesScreen()));
-            }),
+            child: _ghostRow(
+              context,
+              Icons.image_outlined,
+              'My Images',
+              () => _push(context, const ImagesScreen()),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
-            child: _ghostRow(context, Icons.account_balance_outlined, 'Ledgers', () {
-              final nav = Navigator.of(context);
-              onConversationSelected?.call();
-              nav.push(MaterialPageRoute(builder: (_) => const LedgerScreen()));
-            }),
+            child: _ghostRow(
+              context,
+              Icons.account_balance_outlined,
+              'Ledgers',
+              () => _push(context, const LedgerScreen()),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
-            child: _ghostRow(context, Icons.settings_outlined, 'Settings', () {
-              final nav = Navigator.of(context);
-              onConversationSelected?.call();
-              nav.push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
-            }),
+            child: _ghostRow(
+              context,
+              Icons.settings_outlined,
+              'Settings',
+              () => _push(context, const SettingsScreen()),
+            ),
           ),
           InkWell(
-            onTap: () {
-              final nav = Navigator.of(context);
-              onConversationSelected?.call();
-              nav.push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
-            },
+            onTap: () => _push(context, const ProfileScreen()),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 12, 16),
               child: Row(

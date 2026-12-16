@@ -4,8 +4,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-/// ChatGPT-style composer: one big rounded pill, "+" attach on the left,
-/// circular arrow send button on the right.
 class ChatInput extends StatefulWidget {
   final bool streaming;
   final VoidCallback onSend;
@@ -135,11 +133,9 @@ class _ChatInputState extends State<ChatInput> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final canSend = (_hasText || widget.imagePreview != null) && !widget.streaming;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-        child: Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -224,7 +220,6 @@ class _ChatInputState extends State<ChatInput> {
             ),
           ],
         ),
-      ),
     );
   }
 }

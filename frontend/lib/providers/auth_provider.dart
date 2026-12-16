@@ -74,8 +74,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> login(String identifier, String password) =>
       _run(() => _auth.login(identifier.trim(), password));
 
-  /// Creates the account but stays unauthenticated: the UI then switches to
-  /// the login form. Returns true only when registration succeeded.
   Future<bool> register({
     required String fullName,
     required String username,

@@ -14,7 +14,6 @@ class CodeSegment {
 final _fenceRe = RegExp(r'```([^\n`]*)\n(.*?)```', dotAll: true);
 final _fileRe = RegExp(r'''^\s*(?:#|//|--|/\*|<!--)\s*file:\s*([^\s*]+?)(?:\s*(?:-->|\*/))?\s*$''', multiLine: true);
 
-/// Splits markdown into plain-text and fenced-code segments.
 List<CodeSegment> parseSegments(String content) {
   final segments = <CodeSegment>[];
   var last = 0;

@@ -16,7 +16,8 @@ class AuthTests(TestCase):
     def test_register_login_profile_logout(self):
         r = self.client.post("/api/auth/register/", self.payload, format="json")
         self.assertEqual(r.status_code, 201, r.content)
-        self.assertIn("access", r.data)
+        self.assertNotIn("access", r.data)
+        self.assertNotIn("refresh", r.data)
         # duplicate email rejected
         r2 = self.client.post("/api/auth/register/", self.payload, format="json")
         self.assertEqual(r2.status_code, 400)

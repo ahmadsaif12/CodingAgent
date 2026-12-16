@@ -1,8 +1,3 @@
-# Render Blueprint — AI Coding Agent backend (free plan, Docker).
-# Deploy: render.com -> New -> Blueprint -> select this repo.
-# sync:false values are prompted in the dashboard at first deploy (never commit secrets here).
-# Database: create a free Neon Postgres (console.neon.tech, no card) and paste its
-# connection string (?sslmode=require included) as DATABASE_URL.
 services:
   - type: web
     name: coding-agent-backend

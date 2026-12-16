@@ -13,8 +13,6 @@ String _formatTime(DateTime? dt) {
   return '$h:$m';
 }
 
-/// ChatGPT-style messages: user = grey rounded bubble on the right,
-/// assistant = plain full-width text (no bubble), actions underneath.
 class MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final bool isLastAssistant;
@@ -33,13 +31,50 @@ class MessageBubble extends StatelessWidget {
     required this.onDownloadProject,
   });
 
+  MarkdownStyleSheet _markdownStyleSheet(ThemeData theme) {
+    final scheme = theme.colorScheme;
+    final body = theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurface);
+    TextStyle? heading(TextStyle? style) => style?.copyWith(color: scheme.onSurface);
+    return MarkdownStyleSheet(
+      p: body,
+      a: body?.copyWith(color: scheme.secondary),
+      code: body?.copyWith(
+        fontFamily: 'monospace',
+        backgroundColor: scheme.surfaceContainerHighest,
+      ),
+      h1: heading(theme.textTheme.headlineSmall),
+      h2: heading(theme.textTheme.titleLarge),
+      h3: heading(theme.textTheme.titleMedium),
+      h4: heading(theme.textTheme.bodyLarge),
+      h5: heading(theme.textTheme.bodyLarge),
+      h6: heading(theme.textTheme.bodyLarge),
+      blockquote: body,
+      listBullet: body,
+      tableHead: heading(theme.textTheme.titleSmall),
+      tableBody: body,
+      blockquoteDecoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(3),
+        border: Border(left: BorderSide(color: scheme.primary, width: 3)),
+      ),
+      codeblockDecoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(2),
+      ),
+      horizontalRuleDecoration: BoxDecoration(
+        border: Border(top: BorderSide(color: scheme.outline)),
+      ),
+    );
+  }
+
   List<Widget> _segmentWidgets(List<CodeSegment> segments, BuildContext context) {
+    final styleSheet = _markdownStyleSheet(Theme.of(context));
     final widgets = <Widget>[];
     var codeIndex = 0;
     for (final seg in segments) {
       if (!seg.isCode) {
         if (seg.text.trim().isNotEmpty) {
-          widgets.add(MarkdownBody(data: seg.text, selectable: true));
+          widgets.add(MarkdownBody(data: seg.text, selectable: true, styleSheet: styleSheet));
         }
       } else {
         final idx = codeIndex++;

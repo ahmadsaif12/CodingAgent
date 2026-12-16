@@ -1,9 +1,5 @@
 name: Build & Release APK
 
-# Push to master (frontend changes) -> builds a release APK and publishes it
-# as the rolling prerelease "latest-build". The installed app checks that
-# release on startup and offers the update. Push a vX.Y.Z tag for a stable
-# GitHub Release. Manual runs: Actions tab -> "Run workflow".
 on:
   push:
     branches: [master]
@@ -73,8 +69,8 @@ jobs:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set. Building with the debug key — this APK will NOT install as an update over an existing install (signature mismatch). See README 'CI/CD' section."
-            exit 0
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is not set. Without a stable signing key the APK will NOT install as an update over an existing install. Add the signing secrets from README 'One-time setup' (ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_STORE_PASSWORD), then re-run."
+            exit 1
           fi
           mkdir -p "$RUNNER_TEMP/signing"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing/upload-keystore.jks"

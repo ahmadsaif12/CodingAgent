@@ -32,9 +32,6 @@ class AuthService {
       'password': password,
       'password_confirm': password,
     });
-    // Registration does NOT log the user in: the backend still returns fresh
-    // tokens, but we deliberately ignore them so the flow lands back on the
-    // login form (the user then signs in explicitly with the new account).
     final data = resp.data ?? const <String, dynamic>{};
     final userJson = data['user'];
     if (userJson is Map<String, dynamic>) return AppUser.fromJson(userJson);

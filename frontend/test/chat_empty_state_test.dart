@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/theme/app_theme.dart';
 import 'package:frontend/features/chat/chat_screen.dart';
+import 'package:frontend/features/chat/widgets/message_bubble.dart';
+import 'package:frontend/models/chat_message.dart';
+import 'package:frontend/models/conversation.dart';
 import 'package:frontend/providers/auth_provider.dart';
 import 'package:frontend/providers/chat_provider.dart';
 import 'package:frontend/services/token_storage.dart';
@@ -20,20 +23,37 @@ class _FakeTokens extends TokenStorage {
   Future<void> clear() async {}
 }
 
-/// Chat notifier that never touches the network; state stays the empty state.
 class _TestChatNotifier extends ChatNotifier {
-  _TestChatNotifier(super.chat);
+  _TestChatNotifier(
+    super.chat, {
+    List<Conversation> conversations = const [],
+    List<ChatMessage> messages = const [],
+  }) {
+    state = ChatState(conversations: conversations, messages: messages);
+  }
 
   @override
   Future<void> loadConversations() async {}
 
   @override
   Future<void> loadModels() async {}
+
+  @override
+  Future<void> openConversation(int id) async {}
 }
 
-Future<void> _pumpEmptyChat(WidgetTester tester, Brightness brightness, Size size) async {
+Future<void> _pumpChat(
+  WidgetTester tester,
+  Brightness brightness,
+  Size size, {
+  List<Conversation> conversations = const [],
+  List<ChatMessage> messages = const [],
+  double bottomPadding = 0,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
+  tester.view.viewPadding = FakeViewPadding(bottom: bottomPadding);
+  tester.view.padding = FakeViewPadding(bottom: bottomPadding);
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
@@ -41,11 +61,17 @@ Future<void> _pumpEmptyChat(WidgetTester tester, Brightness brightness, Size siz
       overrides: [
         tokenStorageProvider.overrideWithValue(_FakeTokens()),
         chatProvider.overrideWith(
-          (ref) => _TestChatNotifier(ref.watch(chatServiceProvider)),
+          (ref) => _TestChatNotifier(
+            ref.watch(chatServiceProvider),
+            conversations: conversations,
+            messages: messages,
+          ),
         ),
       ],
       child: MaterialApp(
         theme: buildTheme(brightness),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
         home: const ChatScreen(),
       ),
     ),
@@ -59,7 +85,7 @@ void main() {
     testWidgets('empty-chat greeting+composer visible on small phone ($brightness)',
         (tester) async {
       const size = Size(320, 568);
-      await _pumpEmptyChat(tester, brightness, size);
+      await _pumpChat(tester, brightness, size);
 
       final greeting = find.textContaining('Good ');
       final subtitle = find.text('What can I help with?');
@@ -72,17 +98,117 @@ void main() {
       final greetingRect = tester.getRect(greeting);
       final composerRect = tester.getRect(composer);
 
-      // Greeting sits in the upper part of the screen and is fully on-screen.
       expect(greetingRect.top, greaterThanOrEqualTo(0));
       expect(greetingRect.top, lessThan(size.height * 0.45),
           reason: 'greeting too low/off-screen: $greetingRect');
       expect(greetingRect.bottom, lessThanOrEqualTo(size.height));
 
-      // Composer is below the greeting and still inside the viewport
-      // (no scrolling needed to reach it on a small phone).
       expect(composerRect.top, greaterThan(greetingRect.bottom));
       expect(composerRect.bottom, lessThanOrEqualTo(size.height),
           reason: 'composer below viewport: $composerRect');
+    });
+  }
+
+  testWidgets('drawer is opaque standard width and closes on selection', (tester) async {
+    const size = Size(360, 640);
+    await _pumpChat(
+      tester,
+      Brightness.dark,
+      size,
+      conversations: const [Conversation(id: 1, title: 'Existing chat')],
+    );
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Drawer), findsOneWidget);
+    final drawerRect = tester.getRect(find.byType(Drawer));
+    expect(drawerRect.width, lessThan(size.width));
+    expect(tester.getRect(find.text('Chats')).right, lessThanOrEqualTo(drawerRect.right));
+
+    final materials = tester
+        .widgetList<Material>(
+          find.ancestor(of: find.text('Chats'), matching: find.byType(Material)),
+        )
+        .map((m) => m.color);
+    expect(materials, contains(const Color(0xFF171717)));
+
+    await tester.tap(find.text('Existing chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chats'), findsNothing);
+    expect(find.textContaining('Good '), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chats'), findsNothing);
+  });
+
+  testWidgets('disclaimer stays above the bottom navigation inset', (tester) async {
+    const size = Size(360, 640);
+    const bottomPadding = 48.0;
+    await _pumpChat(
+      tester,
+      Brightness.dark,
+      size,
+      bottomPadding: bottomPadding,
+      messages: [
+        ChatMessage(
+          localId: 'u1',
+          role: 'user',
+          content: 'hi',
+          createdAt: DateTime(2026, 1, 1, 10, 0),
+        ),
+        ChatMessage(
+          localId: 'a1',
+          role: 'assistant',
+          content: 'hello',
+          createdAt: DateTime(2026, 1, 1, 10, 1),
+        ),
+      ],
+    );
+
+    final disclaimer = find.textContaining('AI Coding Agent can make mistakes');
+    expect(disclaimer, findsOneWidget);
+    final rect = tester.getRect(disclaimer);
+    expect(rect.bottom, lessThanOrEqualTo(size.height - bottomPadding));
+    expect(rect.bottom, greaterThan(size.height - bottomPadding - 64));
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('assistant markdown text uses onSurface color ($brightness)', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final message = ChatMessage(
+        localId: 'a1',
+        role: 'assistant',
+        content: 'Hello **visible** world',
+        createdAt: DateTime(2026, 1, 1, 10, 0),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(brightness),
+          darkTheme: buildTheme(Brightness.dark),
+          themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+          home: Scaffold(
+            body: MessageBubble(
+              message: message,
+              onDownloadCode: (_, _, _) async {},
+              onDownloadProject: (_) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final expected =
+          brightness == Brightness.dark ? const Color(0xFFECECEC) : const Color(0xFF0D0D0D);
+      final editable = tester.widget<EditableText>(find.byType(EditableText).first);
+      expect(editable.style.color, expected);
+      expect(tester.takeException(), isNull);
     });
   }
 }

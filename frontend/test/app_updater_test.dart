@@ -9,6 +9,7 @@ Map<String, dynamic> releaseJson({
     'tag_name': 'latest-build',
     'name': 'Latest build 1001',
     'body': body,
+    'html_url': 'https://github.com/ahmadsaif12/CodingAgent/releases/tag/latest-build',
     'assets': assets,
   };
 }
@@ -27,6 +28,7 @@ void main() {
     ));
     expect(info, isNotNull);
     expect(info!.buildNumber, 1042);
+    expect(info.releaseUrl, contains('/releases/tag/latest-build'));
     expect(info.versionName, '1.2.3');
     expect(info.apkUrl, 'https://example.com/coding-agent-1.2.3+1042.apk');
     expect(info.sizeBytes, 58000000);
@@ -50,6 +52,42 @@ void main() {
       ],
     ));
     expect(info, isNull);
+  });
+
+  test('shouldShowUpdate only for newer, non-snoozed builds', () {
+    const now = 100000000;
+    expect(AppUpdater.shouldShowUpdate(latestBuild: 1007, currentBuild: 1006, nowMs: now), isTrue);
+    expect(AppUpdater.shouldShowUpdate(latestBuild: 1006, currentBuild: 1006, nowMs: now), isFalse);
+    expect(
+      AppUpdater.shouldShowUpdate(
+        latestBuild: 1007,
+        currentBuild: 1006,
+        snoozedBuild: 1007,
+        snoozedAtMs: now - 1000,
+        nowMs: now,
+      ),
+      isFalse,
+    );
+    expect(
+      AppUpdater.shouldShowUpdate(
+        latestBuild: 1007,
+        currentBuild: 1006,
+        snoozedBuild: 1007,
+        snoozedAtMs: now - const Duration(days: 2).inMilliseconds,
+        nowMs: now,
+      ),
+      isTrue,
+    );
+    expect(
+      AppUpdater.shouldShowUpdate(
+        latestBuild: 1008,
+        currentBuild: 1006,
+        snoozedBuild: 1007,
+        snoozedAtMs: now - 1000,
+        nowMs: now,
+      ),
+      isTrue,
+    );
   });
 
   test('parseRelease returns null when no build number is found', () {

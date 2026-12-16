@@ -111,7 +111,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
-  /// ChatGPT-style model picker: model name + chevron in the top bar.
   String _shortModel(String? id) {
     if (id == null || id.isEmpty) return 'Default model';
     final slash = id.lastIndexOf('/');
@@ -122,8 +121,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final scheme = Theme.of(context).colorScheme;
     return PopupMenuButton<String?>(
       tooltip: 'Switch model',
-      // Explicit opaque colour + dim barrier: the menu must never render
-      // translucent and let the chat/composer behind it show through.
       color: scheme.surfaceContainerHighest,
       initialValue: chat.selectedModel,
       onSelected: (v) => ref.read(chatProvider.notifier).setModel(v),
@@ -187,13 +184,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Widget _disclaimer() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Text(
-        'AI Coding Agent can make mistakes. Check important code before using it.',
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Text(
+          'AI Coding Agent can make mistakes. Check important code before using it.',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
       ),
     );
   }
@@ -217,11 +217,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  /// ChatGPT empty state: time-based greeting near the top and the composer
-  /// right below it. Built with a LayoutBuilder min-height scroll view (not
-  /// Align + a 40%-of-screen padding hack) and explicit text colours/sizes,
-  /// so the greeting and composer stay on-screen on every phone size.
-  /// (No suggestion chips.)
   Widget _emptyState(ChatState chat) {
     final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
@@ -344,15 +339,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     if (!isWide) {
       return Scaffold(
-        // Close the drawer whenever a row is tapped (chat opened, New chat,
-        // or a pushed screen) so the chat panel is never left peeking
-        // behind a stuck-open drawer.
-        drawer: ConversationSidebar(
-          onConversationSelected: () {
-            final nav = Navigator.of(context);
-            if (nav.canPop()) nav.pop();
-          },
-        ),
+        drawer: const Drawer(child: ConversationSidebar()),
         body: body,
       );
     }
@@ -360,7 +347,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       body: Row(
         children: [
-          if (showSidebar) const SizedBox(width: 300, child: ConversationSidebar()),
+          if (showSidebar)
+            SizedBox(
+              width: 300,
+              child: Material(
+                color: Theme.of(context).colorScheme.surfaceContainer,
+                child: const ConversationSidebar(),
+              ),
+            ),
           Expanded(child: body),
         ],
       ),

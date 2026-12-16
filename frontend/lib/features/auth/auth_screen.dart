@@ -56,8 +56,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         password: _password.text,
       );
       if (ok && mounted) {
-        // Back to the login form (not straight into chat), with the new
-        // account's email pre-filled so signing in is one step away.
         setState(() {
           _isRegister = false;
           _identifier.text = _email.text.trim();

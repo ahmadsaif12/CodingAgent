@@ -1,6 +1,9 @@
 package com.example.frontend
 
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -28,9 +31,33 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    private fun signerHashes(info: PackageInfo): Set<String> {
+        val signatures: List<Signature>? =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info.signingInfo?.apkContentsSigners?.toList()
+            } else {
+                @Suppress("DEPRECATION") info.signatures?.toList()
+            }
+        return signatures?.map { it.toCharsString() }?.toSet() ?: emptySet()
+    }
+
+    private fun hasMatchingSignature(file: File): Boolean {
+        val flags =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+            }
+        val archive = packageManager.getPackageArchiveInfo(file.absolutePath, flags) ?: return false
+        val installed = packageManager.getPackageInfo(packageName, flags)
+        val archiveHashes = signerHashes(archive)
+        return archiveHashes.isNotEmpty() && archiveHashes == signerHashes(installed)
+    }
+
     private fun installApk(path: String): String {
         val file = File(path)
         if (!file.exists()) return "error:Downloaded APK file not found"
+        if (!hasMatchingSignature(file)) return "signature_mismatch"
 
         // Android 8+: user must allow installs from this app once.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {

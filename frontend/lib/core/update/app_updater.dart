@@ -1,16 +1,17 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../config/app_config.dart';
 import 'download_apk.dart';
 
-/// A newer APK published by CI as a GitHub Release asset.
 class UpdateInfo {
   final int buildNumber;
   final String versionName;
   final String apkUrl;
+  final String releaseUrl;
   final int? sizeBytes;
   final String releaseName;
 
@@ -18,6 +19,7 @@ class UpdateInfo {
     required this.buildNumber,
     required this.versionName,
     required this.apkUrl,
+    required this.releaseUrl,
     required this.releaseName,
     this.sizeBytes,
   });
@@ -28,11 +30,6 @@ class UpdateInfo {
     return ' (${(size / (1024 * 1024)).toStringAsFixed(1)} MB)';
   }
 
-  /// Parses a GitHub Release JSON object (GET /repos/:owner/:repo/releases/tags/:tag).
-  ///
-  /// Build number priority: `BUILD_NUMBER=<n>` line in the release body
-  /// (written by CI), then `+<n>` in the APK asset file name
-  /// (e.g. `coding-agent-1.0.0+1001.apk`).
   static UpdateInfo? parseRelease(Map<String, dynamic> json) {
     final assets = json['assets'];
     if (assets is! List) return null;
@@ -71,30 +68,88 @@ class UpdateInfo {
       buildNumber: buildNumber,
       versionName: versionName,
       apkUrl: apkUrl,
+      releaseUrl: json['html_url']?.toString() ?? '',
       releaseName: json['name']?.toString() ?? json['tag_name']?.toString() ?? '',
       sizeBytes: sizeBytes,
     );
   }
 }
 
-/// Checks the CI-published rolling release and downloads/installs updates.
-///
-/// Android-only: on web there is no sideload install, so checks are skipped.
 class AppUpdater {
   static const MethodChannel _installerChannel =
       MethodChannel('com.example.frontend/installer');
+  static const _storage = FlutterSecureStorage();
+  static const _lastCheckKey = 'update_last_check_at';
+  static const _snoozedBuildKey = 'update_snoozed_build';
+  static const _snoozedAtKey = 'update_snoozed_at';
+  static const _minCheckIntervalMs = 30 * 60 * 1000;
+  static const _snoozeDurationMs = 24 * 60 * 60 * 1000;
   static bool _checking = false;
 
   static bool get isChecking => _checking;
 
-  /// Returns update info only when the published build is newer than the
-  /// installed one. Throws on network/HTTP errors (callers decide whether
-  /// to surface them; the silent startup check swallows them).
-  static Future<UpdateInfo?> checkForUpdate() async {
+  static bool shouldShowUpdate({
+    required int latestBuild,
+    required int currentBuild,
+    int? snoozedBuild,
+    int? snoozedAtMs,
+    required int nowMs,
+  }) {
+    if (latestBuild <= currentBuild) return false;
+    if (snoozedBuild == latestBuild &&
+        snoozedAtMs != null &&
+        nowMs - snoozedAtMs < _snoozeDurationMs) {
+      return false;
+    }
+    return true;
+  }
+
+  static Future<int?> _readInt(String key) async {
+    try {
+      return int.tryParse(await _storage.read(key: key) ?? '');
+    } on Exception {
+      return null;
+    }
+  }
+
+  static Future<void> _writeInt(String key, int value) async {
+    try {
+      await _storage.write(key: key, value: value.toString());
+    } on Exception {
+      return;
+    }
+  }
+
+  static Future<void> snoozeUpdate(int buildNumber) async {
+    await _writeInt(_snoozedBuildKey, buildNumber);
+    await _writeInt(_snoozedAtKey, DateTime.now().millisecondsSinceEpoch);
+  }
+
+  static Future<void> clearSnooze() async {
+    try {
+      await _storage.delete(key: _snoozedBuildKey);
+      await _storage.delete(key: _snoozedAtKey);
+    } on Exception {
+      return;
+    }
+  }
+
+  static Future<UpdateInfo?> checkForUpdate({bool force = false}) async {
     if (kIsWeb) return null;
     if (_checking) return null;
     _checking = true;
     try {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      int? snoozedBuild;
+      int? snoozedAt;
+      if (!force) {
+        final last = await _readInt(_lastCheckKey);
+        if (last != null && now - last < _minCheckIntervalMs) return null;
+        snoozedBuild = await _readInt(_snoozedBuildKey);
+        snoozedAt = await _readInt(_snoozedAtKey);
+      }
+      await _writeInt(_lastCheckKey, now);
+
       final packageInfo = await PackageInfo.fromPlatform();
       final dio = Dio(BaseOptions(headers: {
         'Accept': 'application/vnd.github+json',
@@ -108,15 +163,23 @@ class AppUpdater {
       final data = resp.data;
       if (data == null) return null;
       final latest = UpdateInfo.parseRelease(data);
+      if (latest == null) return null;
       final currentBuild = int.tryParse(packageInfo.buildNumber) ?? 0;
-      if (latest == null || latest.buildNumber <= currentBuild) return null;
+      if (!shouldShowUpdate(
+        latestBuild: latest.buildNumber,
+        currentBuild: currentBuild,
+        snoozedBuild: snoozedBuild,
+        snoozedAtMs: snoozedAt,
+        nowMs: now,
+      )) {
+        return null;
+      }
       return latest;
     } finally {
       _checking = false;
     }
   }
 
-  /// Downloads the APK to the cache dir. Returns the local file path.
   static Future<String> downloadUpdate(
     UpdateInfo update, {
     void Function(int received, int total)? onProgress,
@@ -127,11 +190,6 @@ class AppUpdater {
         onProgress: onProgress,
       );
 
-  /// Opens the Android installer for a downloaded APK.
-  ///
-  /// Returns `installer_opened`, `permission_required` (user must allow
-  /// "install unknown apps" for this app in system settings first), or an
-  /// `error:...` string.
   static Future<String> installDownloadedApk(String path) async {
     if (kIsWeb) return 'error:Not supported on web';
     try {
