@@ -9,7 +9,7 @@ services:
     healthCheckPath: /api/health/
     envVars:
       - key: DJANGO_SECRET_KEY
-        generateValue: true
+        value: "7TWzM-BaBYDvTC-voRJ64G6f7X2n90FjUyT3ykE8rKS313mIRoAWD5UyUhrTN7oeJTL_F_5ByWfDyCwdcjv3xQ"
       - key: DEBUG
         value: "False"
       - key: ALLOWED_HOSTS
