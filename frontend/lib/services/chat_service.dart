@@ -35,19 +35,31 @@ class StreamResult {
   const StreamResult(this.conversationId, this.assistantMessageId);
 }
 
+class PaginatedMessages {
+  final List<ChatMessage> messages;
+  final bool hasMore;
+  final int page;
+  const PaginatedMessages({required this.messages, required this.hasMore, required this.page});
+}
+
 class ChatService {
   final ApiClient api;
   ChatService(this.api);
 
   Dio get _dio => api.dio;
 
-  Future<List<Conversation>> fetchConversations() async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/conversations/');
-    final results = (resp.data?['results'] as List?) ?? [];
-    return results
+  Future<({List<Conversation> items, bool hasMore})> fetchConversations({int page = 1}) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/api/conversations/',
+      queryParameters: {'page': page},
+    );
+    final data = resp.data ?? const {};
+    final results = (data['results'] as List?) ?? [];
+    final items = results
         .whereType<Map<String, dynamic>>()
         .map(Conversation.fromJson)
         .toList();
+    return (items: items, hasMore: data['next'] != null);
   }
 
   Future<Conversation> createConversation(String title) async {
@@ -55,14 +67,20 @@ class ChatService {
     return Conversation.fromJson(resp.data!);
   }
 
-  Future<List<ChatMessage>> fetchMessages(int conversationId) async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/conversations/$conversationId/messages/');
-    final results = (resp.data?['results'] as List?) ?? [];
-    return results
+  Future<PaginatedMessages> fetchMessages(int conversationId, {int page = 1, int pageSize = 30}) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/api/conversations/$conversationId/messages/',
+      queryParameters: {'page': page, 'page_size': pageSize, 'order': 'desc'},
+    );
+    final data = resp.data ?? const {};
+    final results = (data['results'] as List?) ?? [];
+    final messages = results
         .whereType<Map<String, dynamic>>()
         .map(ChatMessage.fromJson)
         .where((m) => m.role != 'system')
         .toList();
+    final next = data['next'];
+    return PaginatedMessages(messages: messages, hasMore: next != null, page: page);
   }
 
   Future<void> renameConversation(int id, String title) async {

@@ -55,7 +55,11 @@ class CodeBlockView extends StatelessWidget {
   final CodeSegment segment;
   final Future<void> Function(CodeSegment segment) onDownload;
 
-  const CodeBlockView({super.key, required this.segment, required this.onDownload});
+  const CodeBlockView({
+    super.key,
+    required this.segment,
+    required this.onDownload,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -69,15 +73,13 @@ class CodeBlockView extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFF30363D)),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: const BoxDecoration(
-              color: Color(0xFF161B22),
-              borderRadius: BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
-            ),
+            color: const Color(0xFF161B22),
             child: Row(
               children: [
                 Expanded(
@@ -87,23 +89,27 @@ class CodeBlockView extends StatelessWidget {
                     style: const TextStyle(color: Color(0xFFC9D1D9), fontSize: 12, fontFamily: 'monospace'),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Copy code',
-                  iconSize: 18,
-                  color: const Color(0xFFC9D1D9),
-                  icon: const Icon(Icons.copy),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFC9D1D9),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: segment.text));
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copied')));
                     }
                   },
+                  icon: const Icon(Icons.copy_rounded, size: 16),
+                  label: const Text('Copy code', style: TextStyle(fontSize: 12)),
                 ),
                 IconButton(
                   tooltip: 'Download file',
                   iconSize: 18,
                   color: const Color(0xFFC9D1D9),
-                  icon: const Icon(Icons.download),
+                  icon: const Icon(Icons.download_outlined),
                   onPressed: () => onDownload(segment),
                 ),
               ],
@@ -111,12 +117,15 @@ class CodeBlockView extends StatelessWidget {
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: HighlightView(
-              segment.text,
-              language: highlightLanguage(segment.language),
-              theme: a11yDarkTheme,
-              padding: const EdgeInsets.all(12),
-              textStyle: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 280),
+              child: HighlightView(
+                segment.text,
+                language: highlightLanguage(segment.language),
+                theme: a11yDarkTheme,
+                padding: const EdgeInsets.all(14),
+                textStyle: const TextStyle(fontFamily: 'monospace', fontSize: 13, height: 1.45),
+              ),
             ),
           ),
         ],

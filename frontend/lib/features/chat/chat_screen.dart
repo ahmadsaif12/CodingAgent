@@ -305,16 +305,64 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
+  Future<void> _loadMoreMessages() async {
+    final controller = _scrollController;
+    double? oldPixels;
+    double? oldMax;
+    if (controller.hasClients) {
+      oldPixels = controller.position.pixels;
+      oldMax = controller.position.maxScrollExtent;
+    }
+    await ref.read(chatProvider.notifier).loadMoreMessages();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !controller.hasClients || oldPixels == null || oldMax == null) return;
+      final newMax = controller.position.maxScrollExtent;
+      final delta = newMax - oldMax;
+      if (delta > 0) {
+        controller.jumpTo((oldPixels + delta).clamp(0.0, controller.position.maxScrollExtent));
+      }
+    });
+  }
+
   Widget _messageList(ChatState chat) {
     final lastAssistantIdx = chat.messages.lastIndexWhere((m) => !m.isUser);
+    final hasMore = chat.hasMoreMessages;
+    final showHeader = hasMore || chat.loadingMoreMessages || (chat.messages.isNotEmpty && !chat.hasMoreMessages && chat.messagesPage > 1);
+    final extra = showHeader ? 1 : 0;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 800),
         child: ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          itemCount: chat.messages.length,
-          itemBuilder: (context, i) {
+          itemCount: chat.messages.length + extra,
+          itemBuilder: (context, index) {
+            if (showHeader && index == 0) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Center(
+                  child: chat.loadingMoreMessages
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : hasMore
+                          ? OutlinedButton.icon(
+                              onPressed: _loadMoreMessages,
+                              icon: const Icon(Icons.expand_less),
+                              label: const Text('Load older messages'),
+                            )
+                          : Text(
+                              'No more messages',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                ),
+              );
+            }
+            final i = index - extra;
             final msg = chat.messages[i];
             return MessageBubble(
               key: ValueKey(msg.localId),
@@ -341,7 +389,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (next.error != null && next.error != prev?.error) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(next.error!)));
       }
-      if (next.messages.length != prev?.messages.length) _scrollToBottom();
+      if (next.messages.length != prev?.messages.length) {
+        final prevLast = prev?.messages.isNotEmpty == true ? prev!.messages.last.localId : null;
+        final nextLast = next.messages.isNotEmpty ? next.messages.last.localId : null;
+        final wasPrepend = prev != null &&
+            prev.messages.isNotEmpty &&
+            next.messages.length > prev.messages.length &&
+            prevLast == nextLast;
+        if (!wasPrepend) {
+          _scrollToBottom();
+        }
+      }
     });
 
     final isWide = MediaQuery.of(context).size.width >= 900;
@@ -374,7 +432,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ? _emptyState(chat, userName)
                   : _messageList(chat),
         ),
-        if (!isEmpty) _chatInput(chat),
+        if (!isEmpty) ...[
+          _chatInput(chat),
+          _disclaimer(),
+        ],
       ],
     );
 

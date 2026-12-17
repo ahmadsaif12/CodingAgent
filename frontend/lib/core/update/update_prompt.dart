@@ -126,17 +126,19 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Version ${update.versionName}+${update.buildNumber} is ready'
+            'A new version (${update.versionName}+${update.buildNumber}) is available'
             '${update.sizeLabel}.',
           ),
           const SizedBox(height: 8),
-          const Text('The app will download the new APK and open the Android installer.'),
+          const Text(
+            'Download the update to get the latest fixes. Your account and local data will be kept.',
+          ),
           if (_downloading) ...[
             const SizedBox(height: 16),
             LinearProgressIndicator(value: _progress),
             const SizedBox(height: 8),
             Text(_progress == null
-                ? 'Downloading...'
+                ? 'Downloading update...'
                 : 'Downloading ${((_progress ?? 0) * 100).toStringAsFixed(0)}%'),
           ],
           if (_error != null) ...[
@@ -157,7 +159,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         ),
         FilledButton(
           onPressed: _downloading ? null : _downloadAndInstall,
-          child: Text(_downloading ? 'Downloading...' : 'Download & install'),
+          child: Text(_downloading ? 'Downloading...' : 'Update now'),
         ),
       ],
     );

@@ -20,7 +20,13 @@ class ChatState {
   final int? activeConversationId;
   final List<ChatMessage> messages;
   final bool loadingConversations;
+  final bool loadingMoreConversations;
+  final bool hasMoreConversations;
+  final int conversationsPage;
   final bool loadingMessages;
+  final bool loadingMoreMessages;
+  final bool hasMoreMessages;
+  final int messagesPage;
   final bool streaming;
   final String? selectedModel;
   final List<AiModelOption> models;
@@ -32,7 +38,13 @@ class ChatState {
     this.activeConversationId,
     this.messages = const [],
     this.loadingConversations = false,
+    this.loadingMoreConversations = false,
+    this.hasMoreConversations = false,
+    this.conversationsPage = 1,
     this.loadingMessages = false,
+    this.loadingMoreMessages = false,
+    this.hasMoreMessages = false,
+    this.messagesPage = 1,
     this.streaming = false,
     this.selectedModel,
     this.models = const [],
@@ -52,7 +64,13 @@ class ChatState {
     bool clearActive = false,
     List<ChatMessage>? messages,
     bool? loadingConversations,
+    bool? loadingMoreConversations,
+    bool? hasMoreConversations,
+    int? conversationsPage,
     bool? loadingMessages,
+    bool? loadingMoreMessages,
+    bool? hasMoreMessages,
+    int? messagesPage,
     bool? streaming,
     String? selectedModel,
     bool clearModel = false,
@@ -66,7 +84,13 @@ class ChatState {
         activeConversationId: clearActive ? null : (activeConversationId ?? this.activeConversationId),
         messages: messages ?? this.messages,
         loadingConversations: loadingConversations ?? this.loadingConversations,
+        loadingMoreConversations: loadingMoreConversations ?? this.loadingMoreConversations,
+        hasMoreConversations: hasMoreConversations ?? this.hasMoreConversations,
+        conversationsPage: conversationsPage ?? this.conversationsPage,
         loadingMessages: loadingMessages ?? this.loadingMessages,
+        loadingMoreMessages: loadingMoreMessages ?? this.loadingMoreMessages,
+        hasMoreMessages: hasMoreMessages ?? this.hasMoreMessages,
+        messagesPage: messagesPage ?? this.messagesPage,
         streaming: streaming ?? this.streaming,
         selectedModel: clearModel ? null : (selectedModel ?? this.selectedModel),
         models: models ?? this.models,
@@ -88,10 +112,34 @@ class ChatNotifier extends StateNotifier<ChatState> {
   Future<void> loadConversations() async {
     state = state.copyWith(loadingConversations: true, clearError: true);
     try {
-      final convs = await _chat.fetchConversations();
-      state = state.copyWith(conversations: convs, loadingConversations: false);
+      final result = await _chat.fetchConversations(page: 1);
+      state = state.copyWith(
+        conversations: result.items,
+        loadingConversations: false,
+        hasMoreConversations: result.hasMore,
+        conversationsPage: 1,
+      );
     } catch (e) {
       state = state.copyWith(loadingConversations: false, error: extractErrorMessage(e));
+    }
+  }
+
+  Future<void> loadMoreConversations() async {
+    if (state.loadingConversations || state.loadingMoreConversations || !state.hasMoreConversations) return;
+    final nextPage = state.conversationsPage + 1;
+    state = state.copyWith(loadingMoreConversations: true, clearError: true);
+    try {
+      final result = await _chat.fetchConversations(page: nextPage);
+      final existing = state.conversations.map((c) => c.id).toSet();
+      final merged = [...state.conversations, ...result.items.where((c) => !existing.contains(c.id))];
+      state = state.copyWith(
+        conversations: merged,
+        loadingMoreConversations: false,
+        hasMoreConversations: result.hasMore,
+        conversationsPage: nextPage,
+      );
+    } catch (e) {
+      state = state.copyWith(loadingMoreConversations: false, error: extractErrorMessage(e));
     }
   }
 
@@ -124,19 +172,63 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
   Future<void> newChat() async {
     stopStreaming();
-    state = state.copyWith(clearActive: true, messages: const [], clearError: true);
+    state = state.copyWith(
+      clearActive: true,
+      messages: const [],
+      clearError: true,
+      hasMoreMessages: false,
+      messagesPage: 1,
+      loadingMoreMessages: false,
+    );
   }
 
   Future<void> openConversation(int id) async {
     stopStreaming();
-    state = state.copyWith(activeConversationId: id, loadingMessages: true, messages: const [], clearError: true);
+    state = state.copyWith(
+      activeConversationId: id,
+      loadingMessages: true,
+      messages: const [],
+      clearError: true,
+      hasMoreMessages: false,
+      messagesPage: 1,
+      loadingMoreMessages: false,
+    );
     try {
-      final messages = await _chat.fetchMessages(id);
+      final result = await _chat.fetchMessages(id, page: 1);
       if (state.activeConversationId == id) {
-        state = state.copyWith(messages: messages, loadingMessages: false);
+        state = state.copyWith(
+          messages: result.messages,
+          loadingMessages: false,
+          hasMoreMessages: result.hasMore,
+          messagesPage: 1,
+        );
       }
     } catch (e) {
       state = state.copyWith(loadingMessages: false, error: extractErrorMessage(e));
+    }
+  }
+
+  Future<void> loadMoreMessages() async {
+    final convId = state.activeConversationId;
+    if (convId == null || state.loadingMessages || state.loadingMoreMessages || !state.hasMoreMessages || state.streaming) {
+      return;
+    }
+    final nextPage = state.messagesPage + 1;
+    state = state.copyWith(loadingMoreMessages: true, clearError: true);
+    try {
+      final result = await _chat.fetchMessages(convId, page: nextPage);
+      if (state.activeConversationId != convId) return;
+      // Prepend older messages, dedupe by serverId/localId.
+      final existingIds = state.messages.map((m) => m.serverId ?? -m.localId.hashCode).toSet();
+      final older = result.messages.where((m) => !existingIds.contains(m.serverId ?? -m.localId.hashCode)).toList();
+      state = state.copyWith(
+        messages: [...older, ...state.messages],
+        loadingMoreMessages: false,
+        hasMoreMessages: result.hasMore,
+        messagesPage: nextPage,
+      );
+    } catch (e) {
+      state = state.copyWith(loadingMoreMessages: false, error: extractErrorMessage(e));
     }
   }
 
@@ -159,10 +251,17 @@ class ChatNotifier extends StateNotifier<ChatState> {
         conversations: state.conversations.where((c) => c.id != id).toList(),
         clearActive: wasActive,
         messages: wasActive ? const [] : state.messages,
+        hasMoreMessages: wasActive ? false : state.hasMoreMessages,
+        messagesPage: wasActive ? 1 : state.messagesPage,
       );
     } catch (e) {
       state = state.copyWith(error: extractErrorMessage(e));
     }
+  }
+
+  void reset() {
+    stopStreaming();
+    state = const ChatState();
   }
 
   void stopStreaming() {

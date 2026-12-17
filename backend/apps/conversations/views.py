@@ -45,13 +45,23 @@ class MessageListCreateView(APIView):
 
     def get(self, request, conversation_id):
         conversation = self.get_conversation(request.user, conversation_id)
-        page = conversation.messages.all()
+        qs = conversation.messages.all()
+        order = request.query_params.get("order", "asc").lower()
+        if order == "desc":
+            qs = qs.order_by("-created_at", "-id")
+        else:
+            qs = qs.order_by("created_at", "id")
+
         from rest_framework.pagination import PageNumberPagination
 
         paginator = PageNumberPagination()
-        paginator.page_size = 100
-        result = paginator.paginate_queryset(page, request, view=self)
-        return paginator.get_paginated_response(MessageSerializer(result, many=True).data)
+        paginator.page_size = min(int(request.query_params.get("page_size", 30)), 100)
+        result = paginator.paginate_queryset(qs, request, view=self)
+        data = MessageSerializer(result, many=True).data
+        # For desc order, reverse so client receives chronological order within the page.
+        if order == "desc":
+            data = list(reversed(data))
+        return paginator.get_paginated_response(data)
 
     def post(self, request, conversation_id):
         conversation = self.get_conversation(request.user, conversation_id)

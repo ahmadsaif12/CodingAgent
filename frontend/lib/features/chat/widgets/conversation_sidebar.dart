@@ -129,8 +129,21 @@ class ConversationSidebar extends ConsumerWidget {
                             style: TextStyle(color: scheme.onSurfaceVariant)))
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        itemCount: chat.filteredConversations.length,
+                        itemCount: chat.filteredConversations.length + (chat.hasMoreConversations ? 1 : 0),
                         itemBuilder: (context, i) {
+                          if (i >= chat.filteredConversations.length) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Center(
+                                child: chat.loadingMoreConversations
+                                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                    : TextButton(
+                                        onPressed: () => ref.read(chatProvider.notifier).loadMoreConversations(),
+                                        child: const Text('Reload more'),
+                                      ),
+                              ),
+                            );
+                          }
                           final conv = chat.filteredConversations[i];
                           final active = conv.id == chat.activeConversationId;
                           return ListTile(
@@ -177,6 +190,7 @@ class ConversationSidebar extends ConsumerWidget {
               'Settings',
               () => _push(context, const SettingsScreen()),
             ),
+          ),
           InkWell(
             onTap: () => _push(context, const ProfileScreen()),
             child: Padding(

@@ -209,6 +209,25 @@ class _ChatInputState extends State<ChatInput> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (_listening)
+              Padding(
+                padding: const EdgeInsets.only(left: 8, bottom: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.mic, size: 16, color: scheme.error),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Listening… tap mic to stop',
+                      style: TextStyle(color: scheme.error, fontSize: 13, fontWeight: FontWeight.w500),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _toggleListening,
+                      child: const Text('Stop'),
+                    ),
+                  ],
+                ),
+              ),
             if (widget.imagePreview != null)
               Padding(
                 padding: const EdgeInsets.only(left: 8, bottom: 8),
@@ -263,11 +282,26 @@ class _ChatInputState extends State<ChatInput> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  IconButton(
-                    tooltip: _listening ? 'Tap to stop listening' : 'Voice input',
-                    icon: Icon(_listening ? Icons.mic_off_outlined : Icons.mic_outlined, size: 24),
-                    color: _listening ? scheme.error : scheme.onSurfaceVariant,
-                    onPressed: widget.streaming ? null : _toggleListening,
+                  // Microphone icon - ChatGPT style
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4.0),
+                    child: InkWell(
+                      onTap: widget.streaming ? null : _toggleListening,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: _listening ? scheme.error : (scheme.surfaceContainerHighest),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Icon(
+                          _listening ? Icons.mic_off_outlined : Icons.mic_outlined,
+                          size: 22,
+                          color: _listening ? scheme.onSurface : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   ),
                   if (widget.streaming)
                     Material(

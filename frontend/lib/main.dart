@@ -6,6 +6,7 @@ import 'core/update/update_prompt.dart';
 import 'features/auth/auth_screen.dart';
 import 'features/chat/chat_screen.dart';
 import 'providers/auth_provider.dart';
+import 'providers/chat_provider.dart';
 import 'providers/theme_provider.dart';
 
 void main() {
@@ -50,6 +51,20 @@ class _CodingAgentAppState extends ConsumerState<CodingAgentApp> with WidgetsBin
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final auth = ref.watch(authProvider);
+
+    ref.listen<AuthState>(authProvider, (prev, next) {
+      if (prev?.status != next.status && next.status == AuthStatus.unauthenticated) {
+        ref.read(chatProvider.notifier).reset();
+        // Ensure we drop any authenticated routes from the stack.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final nav = navigatorKey.currentState;
+          if (nav != null) {
+            nav.popUntil((r) => r.isFirst);
+          }
+        });
+      }
+    });
+
     return MaterialApp(
       navigatorKey: navigatorKey,
       title: 'AI Coding Agent',
