@@ -132,6 +132,35 @@ def stream_turn(user, conversation_id=None, content=None, model=None, strong=Fal
     messages = _inject_image_context(user, messages, image_ids, _seed)
     client = client or get_client()
     yield "meta", {"conversation_id": conversation.pk, "user_message_id": user_msg.pk}
+
+    key = _cache_key(messages, model, strong)
+    cached = None
+    if getattr(settings, "AI_CACHE_ENABLED", True):
+        try:
+            cached = cache.get(key)
+        except Exception:
+            logger.warning("ai cache read failed", exc_info=True)
+
+    if cached:
+        logger.info("ai stream cache hit conversation=%s", conversation.pk)
+        text = cached["text"]
+        provider = cached["provider"]
+        model_used = cached["model"]
+        usage = cached.get("usage", {})
+        # Yield cached text in small chunks so the UI still feels like streaming
+        chunk_size = 20
+        for i in range(0, len(text), chunk_size):
+            yield "delta", {"text": text[i:i + chunk_size]}
+        assistant = Message.objects.create(
+            conversation=conversation, role=Message.Role.ASSISTANT, content=text,
+            model=model_used, token_usage={**usage, "provider": provider},
+        )
+        conversation.save(update_fields=["updated_at"])
+        yield "done", {"conversation_id": conversation.pk, "assistant_message_id": assistant.pk,
+                       "model": model_used, "provider": provider, "token_usage": assistant.token_usage,
+                       "cached": True}
+        return
+
     parts, provider, model_used, usage = [], "", model or "", {}
     try:
         for event in client.stream(messages, model=model, strong=strong):
@@ -152,5 +181,15 @@ def stream_turn(user, conversation_id=None, content=None, model=None, strong=Fal
         model=model_used, token_usage={**usage, "provider": provider},
     )
     conversation.save(update_fields=["updated_at"])
+
+    # Cache the result so identical future questions return instantly (no LLM call)
+    if getattr(settings, "AI_CACHE_ENABLED", True):
+        try:
+            cache.set(key, {"text": text, "provider": provider, "model": model_used, "usage": usage},
+                      timeout=getattr(settings, "AI_CACHE_TTL", 300))
+        except Exception:
+            logger.warning("ai cache write failed", exc_info=True)
+
     yield "done", {"conversation_id": conversation.pk, "assistant_message_id": assistant.pk,
-                   "model": model_used, "provider": provider, "token_usage": assistant.token_usage}
+                   "model": model_used, "provider": provider, "token_usage": assistant.token_usage,
+                   "cached": False}
