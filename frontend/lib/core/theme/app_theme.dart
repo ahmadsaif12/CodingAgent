@@ -4,7 +4,7 @@ ThemeData buildTheme(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
   final scheme = ColorScheme(
     brightness: brightness,
-    primary: isDark ? Colors.white : Colors.black,
+    primary: isDark ? Colors.white : const Color(0xFF10A37F),
     onPrimary: isDark ? Colors.black : Colors.white,
     secondary: const Color(0xFF10A37F),
     onSecondary: Colors.white,

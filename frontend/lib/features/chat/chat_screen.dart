@@ -375,7 +375,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   : _messageList(chat),
         ),
         if (!isEmpty) _chatInput(chat),
-        if (!isEmpty) _disclaimer(),
       ],
     );
 

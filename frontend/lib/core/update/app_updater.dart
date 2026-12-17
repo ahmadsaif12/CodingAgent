@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -136,6 +138,7 @@ class AppUpdater {
 
   static Future<UpdateInfo?> checkForUpdate({bool force = false}) async {
     if (kIsWeb) return null;
+    if (Platform.isIOS) return null; // iOS updates via App Store/TestFlight, not APK
     if (_checking) return null;
     _checking = true;
     try {
@@ -192,6 +195,7 @@ class AppUpdater {
 
   static Future<String> installDownloadedApk(String path) async {
     if (kIsWeb) return 'error:Not supported on web';
+    if (Platform.isIOS) return 'error:APK install not supported on iOS';
     try {
       final result = await _installerChannel.invokeMethod<String>(
         'installApk',
