@@ -177,7 +177,6 @@ class ConversationSidebar extends ConsumerWidget {
               'Settings',
               () => _push(context, const SettingsScreen()),
             ),
-          ),
           InkWell(
             onTap: () => _push(context, const ProfileScreen()),
             child: Padding(
@@ -218,6 +217,7 @@ class ConversationSidebar extends ConsumerWidget {
               ),
             ),
           ),
+          const Divider(height: 1),
         ],
       ),
     );
